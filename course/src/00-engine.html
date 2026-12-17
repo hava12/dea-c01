@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AWS DEA-C01 입체 수업</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light"><!-- 기기가 어두운 화면이어도 밝은 화면 그대로 (브라우저 자동 어둡게도 막음) -->
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
+<style>
+/* 감정평가사 1차 기초 코스(estate-appraiser/course)의 엔진과 모양을 그대로 가져와 AWS DEA-C01 에 맞췄다.
+   배치: 넓은 화면은 한 화면 앱 — 왼쪽 목차 · 가운데 입체 그림과 단계 막대 · 오른쪽 설명과 표.
+   좁은 화면은 그림 → 설명 순으로 쌓고, 목차는 메뉴 버튼으로 여는 서랍.
+   모양은 공문서: 흰 종이 · 검은 글자 · 굵은 고딕 제목 · 명조 본문 · 검은 실선 표 · ※ 상자 · 1.→가. 번호.
+   색은 입체 그림(지금 보는 것 노랑, 데이터 흐름 남색)과 완료(초록)·함정(빨강)에만 */
+:root {
+  color-scheme: only light;
+  --bg: #ffffff; --surface: #ffffff; --ink: #111111; --muted: #555555; --line: #cfcfcf; --rule: #111111;
+  --accent: #1f3b63; --on-accent: #ffffff; --good: #2c7a4b; --warn: #b3261e;
+  --tip-bg: #f4f4f4; --insight-bg: #f4f4f4; --warn-bg: #fdf0ef; --good-bg: #edf6f0; --scrim: rgb(0 0 0 / .4);
+  --m-ground: #e4e9df; --m-road: #b7beb3; --m-lane: #f4f6f1; --m-lot: #d9e0d3; --m-house: #f3f4ef; --m-roof: #c4cfd8;
+  --m-subject: #f0d57a; --m-case: #ffffff; --m-far: #e3dcee; --m-civic: #dfe7ee; --edge: #8d978b; --shade: #000000;
+  --display: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; /* 제목: 굵은 고딕 */
+  --serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif; /* 본문: 명조 */
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 var(--body); word-break: keep-all; }
+a { color: var(--accent); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 뼈대 */
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+.topbar { display: flex; align-items: center; gap: 12px; padding-block: 10px; border-bottom: 3px double var(--rule); } /* 공문서 머리 이중선 */
+.brand { font: 700 18px/1.2 var(--display); color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.book-link { margin-left: auto; font-size: 13px; white-space: nowrap; } /* 같은 내용의 책(긴 글 한 장)으로 가는 길 */
+.menu-btn { display: none; place-items: center; width: 36px; height: 36px; border-radius: 2px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; flex: none; }
+.menu-btn svg { width: 18px; height: 18px; }
+.layout { display: grid; grid-template-columns: 248px minmax(0, 1.1fr) minmax(400px, 1fr); min-height: 0; } /* 그림과 설명을 거의 반반 */
+
+/* 왼쪽 목차: ROOT 에서 내려가는 나무. 세로줄 = 같은 묶음, 가로 눈금 = 가지 */
+.sidebar { min-height: 0; overflow-y: auto; padding-block: 16px; padding-right: 12px; border-right: 1px solid var(--line); scrollbar-width: thin; }
+.tree-root { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px 0; font-weight: 700; font-size: 15px; }
+.tree-root .ic { width: 20px; height: 16px; flex: none; color: var(--accent); }
+.tree { list-style: none; margin: 0 0 0 9px; padding: 0 0 0 14px; border-left: 1px solid var(--line); display: grid; gap: 1px; }
+.node, .leaf { position: relative; }
+.node::before, .leaf::before { content: ""; position: absolute; left: -14px; top: 17px; width: 10px; border-top: 1px solid var(--line); }
+.node-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px; border: 0; border-radius: 2px; background: none; color: var(--ink); font: 700 14px/1.4 var(--body); text-align: left; cursor: pointer; }
+.node-head:hover, .leaf-link:hover { background: var(--surface); }
+.root-tree > .node > .node-head { font: 800 15px/1.4 var(--display); }
+.chev { width: 14px; height: 14px; flex: none; color: var(--muted); transition: transform .2s; }
+.node-head[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.node-title { flex: 1; min-width: 0; }
+.node-title small { display: block; font: 500 11px/1.4 var(--body); color: var(--muted); }
+.node-meta { flex: none; font: 11px/1.6 var(--num); color: var(--muted); }
+.node.soon, .leaf.soon { display: flex; align-items: center; gap: 6px; padding: 6px; font-size: 13.5px; color: var(--muted); }
+.ic { width: 15px; height: 15px; flex: none; }
+.leaf-link { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: 2px; text-decoration: none; color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.leaf-link .ic { margin-top: 2px; color: var(--muted); }
+.leaf-link .ic.done { color: var(--good); }
+.leaf-link.is-current { background: #eef1f6; color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.leaf-link.is-current .ic { color: var(--accent); }
+/* 지금 수업의 단계: 완료하면 초록 체크, 아직이면 번호 */
+.step-tree { margin-top: 2px; margin-bottom: 4px; }
+.step-tree > .leaf::before { top: 14px; }
+.step-link { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: 0; border-radius: 2px; background: none; color: var(--muted); font: 13px/1.45 var(--body); text-align: left; cursor: pointer; }
+.step-link:hover { background: var(--surface); color: var(--ink); }
+.step-link.done { color: var(--ink); }
+.step-link.is-current { background: #f4f4f4; color: var(--ink); font-weight: 700; }
+.step-link .num { width: 16px; height: 16px; flex: none; display: grid; place-items: center; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--line); font: 10px/1 var(--num); }
+.step-link.is-current .num { border-color: var(--accent); color: var(--accent); }
+.ic.ok { width: 16px; height: 16px; color: var(--good); }
+.ok-tick { stroke: var(--bg); }
+.ic.ok.just { animation: just .55s cubic-bezier(.2, .8, .2, 1); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* 화면 읽기 프로그램에만 (.sr 은 그림 옆면 그늘) */
+
+/* 가운데: 수업 머리 · 그림 · 단계 막대 */
+.sheet { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; padding: 16px 20px; }
+.lesson-head { display: grid; gap: 2px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--muted); }
+h1 { margin: 0; font: 800 clamp(20px, 2.2vw, 26px)/1.3 var(--display); text-wrap: balance; }
+.progress { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .35s ease; }
+.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.stage-canvas { position: relative; min-height: 0; }
+.stage-canvas svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.legend { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.info { position: absolute; max-width: 260px; padding: 10px 12px; border-radius: 2px; background: var(--ink); color: var(--bg); font-size: 13px; line-height: 1.55; box-shadow: 0 6px 20px rgb(0 0 0 / .18); pointer-events: none; }
+.steps { display: flex; gap: 6px; overflow-x: auto; min-width: 0; scrollbar-width: thin; padding-block: 2px; }
+.steps button { flex: none; font: 13px var(--body); padding: 5px 10px; border-radius: 2px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.steps button.done { color: var(--good); border-color: var(--good); }
+.steps button.done::before { content: "✓ "; }
+.steps button.just { animation: just .55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes just { 40% { transform: scale(1.12); background: var(--good-bg); } }
+.steps button[aria-current="step"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* 오른쪽: 설명 · 장부 · 이동 */
+.rail { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px 4px 0 24px; border-left: 1px solid var(--line); scrollbar-width: thin; }
+.guide { display: grid; gap: 14px; }
+.guide > * { min-width: 0; } /* ProvisionedThroughputExceededException 같은 긴 영어 낱말이 좁은 화면에서 칸을 밀어내지 않게 */
+.body, .callout, .options, .feedback, .ox, .step-title, .links { overflow-wrap: anywhere; }
+.chapter { justify-self: start; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 1px 8px; border-radius: 0; border: 1px solid var(--ink); color: var(--ink); }
+.chapter[data-c="exam"] { border-color: var(--warn); color: var(--warn); }
+.chapter[data-c="solution"], .chapter[data-c="recap"] { border-color: var(--good); color: var(--good); }
+h2.step-title { margin: 0; padding-bottom: 10px; border-bottom: 2px solid var(--rule); font: 700 21px/1.4 var(--display); text-wrap: balance; } /* 공문서 제목줄 */
+/* 본문: 명조 개조식. 1. → 가. 번호 */
+.body { display: grid; gap: 10px; font: 17px/1.85 var(--serif); }
+.body p { margin: 0; }
+.body b { color: var(--ink); font-weight: 800; }
+ol.gong { margin: 0; padding-left: 1.6em; display: grid; gap: 8px; }
+ol.gong > li::marker { font-weight: 800; }
+ol.gong ol { list-style-type: hangul; margin: 4px 0 0; padding-left: 1.7em; display: grid; gap: 3px; }
+.formula { display: block; font: 600 14px/1.6 var(--num); padding: 10px 12px; border-radius: 0; background: #f6f6f6; border: 1px solid var(--line); }
+.callout { display: grid; gap: 2px; padding: 12px 14px; border-radius: 0; border: 1px solid var(--rule); background: #fafafa; }
+.callout > span { font: 16px/1.8 var(--serif); }
+.callout strong { font-size: 13px; letter-spacing: .02em; color: var(--ink); }
+.callout[data-k="warn"] { border-color: var(--warn); background: var(--warn-bg); } .callout[data-k="warn"] strong { color: var(--warn); }
+.changes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font: 13px/1.6 var(--num); color: var(--muted); }
+.changes .p { color: var(--good); } .changes .m { color: var(--warn); } .changes .e { color: var(--ink); font-weight: 600; }
+.links { padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); font-size: 14px; }
+.links b { font-size: 13px; } .links ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
+#links:empty { display: none; }
+.foot { font-size: 12px; color: var(--muted); margin: 0; }
+.guide-nav { position: sticky; bottom: 0; margin-top: auto; display: flex; gap: 10px; justify-content: space-between; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line); }
+.btn { font: 700 14px var(--body); padding: 9px 16px; border-radius: 2px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); flex: 1; }
+#next.go-next { background: var(--good); border-color: var(--good); color: var(--bg); }
+.btn:disabled { opacity: .4; cursor: default; }
+
+/* 입체 그림 재질: 면은 재질색, 옆면은 같은 색 위에 그늘을 한 겹 덮는다 */
+svg text { font-family: var(--body); }
+.f { stroke: var(--edge); stroke-width: .6; stroke-linejoin: round; }
+.sl, .sr { fill: var(--shade); stroke: none; pointer-events: none; }
+.sl { fill-opacity: .08; } .sr { fill-opacity: .2; }
+.m-ground .f { fill: var(--m-ground); } .road { fill: var(--m-road); } .lane { stroke: var(--m-lane); stroke-width: 1.4; stroke-dasharray: 7 6; fill: none; }
+.link-dash { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 5; fill: none; }
+.m-lot .f { fill: var(--m-lot); } .m-house .f { fill: var(--m-house); } .m-house .tp { fill: var(--m-roof); }
+.m-civic .f { fill: var(--m-civic); stroke: var(--accent); }
+.m-subject .f { fill: var(--m-subject); stroke: var(--accent); stroke-width: 1.2; }
+.m-case .f { fill: var(--m-case); stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.m-far .f { fill: var(--m-far); }
+.m-doc .f { fill: var(--surface); stroke: var(--ink); stroke-width: .8; }
+.m-gate .f { fill: var(--accent); stroke: none; } .m-gate.warn .f { fill: var(--warn); }
+.m-token .f { fill: var(--accent); stroke: var(--on-accent); stroke-width: .5; }
+.m-vol .f, .m-la .f { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 1; }
+.m-lb .f { fill: var(--good); fill-opacity: .16; stroke: var(--good); stroke-width: 1; }
+.m-lc .f { fill: var(--warn); fill-opacity: .16; stroke: var(--warn); stroke-width: 1; }
+.m-vol .sl, .m-vol .sr, .m-la .sl, .m-la .sr, .m-lb .sl, .m-lb .sr, .m-lc .sl, .m-lc .sr { fill-opacity: .04; }
+.p-a .f { fill: var(--accent); stroke: none; } .p-b .f { fill: var(--warn); stroke: none; } .p-c .f { fill: var(--good); stroke: none; }
+.p-ink .f { fill: var(--ink); stroke: none; } .p-muted .f { fill: var(--muted); stroke: none; }
+.p-a .tp, .p-b .tp, .p-c .tp, .p-ink .tp, .p-muted .tp { fill-opacity: .75; }
+.region { fill: var(--good); fill-opacity: .06; stroke: var(--good); stroke-width: 2; stroke-dasharray: 9 6; }
+/* DEA 바닥 면: 스트림 칸(샤드·파티션) · 넘친 칸 · 고른 칸 · 계정·VPC 같은 울타리 */
+.stream { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-width: 1; }
+.hot { fill: var(--warn); fill-opacity: .2; stroke: var(--warn); stroke-width: 1.4; }
+.cool { fill: var(--good); fill-opacity: .14; stroke: var(--good); stroke-width: 1.2; }
+.fence { fill: var(--accent); fill-opacity: .04; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 8 5; }
+.lk { fill: none; stroke-width: 2; }
+.lk-own { stroke: var(--accent); stroke-width: 2.6; } .lk-claim { stroke: var(--warn); stroke-dasharray: 6 4; } .lk-ask { stroke: var(--muted); stroke-dasharray: 3 4; }
+.mk-own { fill: var(--accent); } .mk-claim { fill: var(--warn); } .mk-ask { fill: var(--muted); }
+.dot { stroke: var(--surface); stroke-width: 1; } .dot-own { fill: var(--accent); } .dot-claim { fill: var(--warn); } .dot-ask { fill: var(--muted); }
+.out { opacity: .4; }
+[data-info] { cursor: pointer; }
+[data-info]:focus { outline: none; }
+[data-info]:focus-visible .f { stroke: var(--warn); stroke-width: 2; }
+.tag rect { stroke-width: 1; }
+.tag text { font-size: 12.5px; font-weight: 700; } .tag text.sub { font-weight: 500; }
+.tag .stem { stroke: var(--muted); stroke-width: 1; fill: none; }
+.t-paper rect { fill: var(--surface); stroke: var(--line); } .t-paper text { fill: var(--ink); }
+.t-accent rect { fill: var(--accent); stroke: var(--accent); } .t-accent text { fill: var(--on-accent); }
+.t-good rect { fill: var(--good-bg); stroke: var(--good); } .t-good text { fill: var(--good); }
+.t-warn rect { fill: var(--warn-bg); stroke: var(--warn); } .t-warn text { fill: var(--warn); }
+.enter { animation: drop .55s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes drop { from { transform: translateY(-22px); opacity: 0; } }
+
+/* 장부·표 */
+/* 공문서 표: 검은 실선 칸, 머리 행은 회색 바탕 가운데 정렬 */
+.panel { background: var(--surface); border: 0; border-radius: 0; padding: 0; display: grid; gap: 8px; }
+.panel h3 { margin: 0; font: 700 14px/1.4 var(--display); color: var(--ink); }
+.panel h3::before { content: "□ "; }
+.panel .scroll { overflow-x: auto; }
+.panel table { width: 100%; border-collapse: collapse; font-size: 14px; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+.panel td, .panel th { padding: 6px 8px; border: 1px solid #9a9a9a; text-align: left; font-weight: 400; vertical-align: top; }
+.panel tr > :first-child { border-left: 0; } .panel tr > :last-child { border-right: 0; }
+.panel thead th { font-size: 13px; color: var(--ink); background: #f0f0f0; font-weight: 700; text-align: center; }
+.panel .op { color: var(--muted); font-family: var(--num); white-space: nowrap; }
+.panel .num { text-align: right; font-family: var(--num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.panel .unit { color: var(--muted); font-size: 11px; margin-left: 3px; }
+.panel tr.now th, .panel tr.now td { background: #fff3c4; font-weight: 600; }
+.panel .total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.panel .total b { font: 600 22px var(--num); font-variant-numeric: tabular-nums; color: var(--accent); }
+.panel .empty, .panel p { margin: 0; color: var(--muted); font-size: 14px; }
+.panel .pass { color: var(--good); font-weight: 700; } .panel .fail { color: var(--warn); font-weight: 700; }
+.panel ol { margin: 0; padding-left: 1.4em; font-size: 14px; display: grid; gap: 2px; }
+.panel .here { color: var(--accent); font-weight: 700; }
+.given { display: grid; gap: 6px; font-size: 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 0; }
+.given div { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 8px; }
+.given dt { color: var(--muted); } .given dd { margin: 0; }
+.options { display: grid; gap: 8px; }
+.opt { text-align: left; font: 500 15.5px/1.55 var(--body); padding: 11px 14px; border-radius: 2px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.opt:hover { border-color: var(--accent); }
+.opt[aria-pressed="true"].ok { border-color: var(--good); background: var(--good-bg); }
+.opt[aria-pressed="true"].no { border-color: var(--warn); background: var(--warn-bg); }
+.feedback { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
+.feedback p { margin: 0; }
+/* 사례 상자 · ○× 한 문제 · 기출(ㄱ·ㄴ·ㄷ 상자, 보기별 풀이) */
+.case { padding: 10px 14px; border: 1px solid var(--rule); background: #fafafa; font: 16px/1.8 var(--serif); }
+.case b { display: block; font: 700 13px/1.6 var(--display); letter-spacing: .02em; }
+#ox:empty { display: none; }
+.ox { display: grid; gap: 8px; padding: 12px 14px; border: 1px dashed var(--rule); }
+.ox strong { font: 700 13px/1.6 var(--display); }
+.ox p { margin: 0; font: 16px/1.75 var(--serif); }
+.ox-btns { display: flex; gap: 8px; }
+.ox-b { width: 64px; min-height: 40px; font: 700 19px var(--body); border: 1px solid var(--line); border-radius: 2px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.ox-b:hover { border-color: var(--accent); }
+.ox-b[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ox-b.ans { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.ox p.ox-res { font: 15px/1.7 var(--body); } .ox-res.good { color: var(--good); } .ox-res.bad { color: var(--warn); }
+.qbox { display: grid; gap: 4px; margin: 0 0 10px; padding: 10px 14px; border: 1px solid var(--rule); font: 15.5px/1.7 var(--serif); }
+.qbox p { margin: 0; }
+.panel ol.why { list-style: none; padding: 0; gap: 6px; font: 15px/1.7 var(--serif); color: var(--ink); }
+.panel ol.why li.ans { font-weight: 700; }
+.panel p.key { margin-top: 8px; color: var(--ink); font-weight: 700; }
+.panel p.why-one { font: 15.5px/1.8 var(--serif); color: var(--ink); }
+@media (min-width: 1180px) { /* 기출: 그림 없이 문제·풀이를 넓게 */
+  .past .layout { grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .past .sidebar { grid-row: span 2; }
+  .past .sheet { grid-template-rows: auto auto; padding-bottom: 4px; }
+  .past .rail { border-left: 0; padding: 6px 20px 0; max-width: 880px; }
+}
+.past .stage { display: none; }
+.linkbtn { font: inherit; font-size: 14px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.backdrop { display: none; }
+
+/* 용어 사전: 글 속 낱말(점선 밑줄) → 풀이 카드, 왼쪽 아래 사전 단추 → 사전 창 */
+.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.term:hover { color: var(--accent); }
+.term-card { position: fixed; z-index: 40; width: min(300px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px 14px; border-radius: 2px; background: var(--surface); border: 1px solid var(--rule); box-shadow: 0 10px 28px rgb(0 0 0 / .18); display: grid; gap: 6px; justify-items: start; font-size: 14px; line-height: 1.6; }
+.term-card h3, .gl h3 { margin: 0; font: 800 16px/1.4 var(--display); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.term-card p, .gl p { margin: 0; }
+.law { font-size: 12.5px; color: var(--muted); }
+.badge { font: 700 11px/1.6 var(--body); padding: 0 8px; border-radius: 2px; background: var(--insight-bg); color: var(--ink); }
+.ask-pop { position: fixed; z-index: 41; font: 700 13px var(--body); padding: 6px 12px; border-radius: 2px; border: 0; background: var(--ink); color: var(--bg); cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / .2); }
+.gloss-btn { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding: 8px 6px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: 700 14px/1.4 var(--body); text-align: left; cursor: pointer; }
+.gloss-btn .ic { color: var(--accent); }
+.gloss-btn:hover { background: var(--surface); }
+dialog.gloss { width: min(640px, calc(100vw - 24px)); max-height: min(86vh, 860px); box-sizing: border-box; padding: 0; border: 1px solid var(--rule); border-radius: 2px; background: var(--bg); color: var(--ink); }
+dialog.gloss[open] { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); }
+dialog.gloss::backdrop { background: rgb(16 22 27 / .45); }
+.gloss-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 0; }
+.gloss-head h2 { margin: 0; font: 800 20px/1.3 var(--display); }
+.gloss-ask { display: flex; gap: 8px; padding: 12px 18px 0; }
+.gloss-ask .btn.primary { flex: none; }
+.gloss-ask input { flex: 1; min-width: 0; font: 15px var(--body); padding: 9px 12px; border-radius: 2px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.gloss-ask input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gloss-note { margin: 0; padding: 8px 18px 10px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.gloss-list { position: relative; overflow-y: auto; padding: 4px 18px 18px; display: grid; gap: 10px; align-content: start; }
+.gl-sec { margin: 10px 0 0; font: 500 12px var(--body); letter-spacing: .08em; color: var(--muted); }
+.gl { display: grid; gap: 4px; padding: 12px 14px; border-radius: 2px; background: var(--surface); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.6; }
+.gl.hit { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gl.wait { border-style: dashed; } .gl.wait p { color: var(--muted); }
+.gl .from { font-size: 12.5px; color: var(--muted); }
+.gl-act { display: flex; gap: 14px; }
+.gloss-list .empty { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* 좁은 화면: 한 줄로 쌓고, 목차는 서랍 */
+@media (max-width: 1179px) {
+  html, body { height: auto; }
+  .app { height: auto; display: block; }
+  .menu-btn { display: grid; }
+  .layout { display: block; }
+  .brand { white-space: nowrap; }
+  /* 그림은 화면 위에 붙여 두고 설명이 그 밑으로 흐른다. 그림 전체가 한눈에 들어오게 너비에 맞춘다 */
+  .sheet { display: contents; }
+  .lesson-head { margin: 14px 0 12px; }
+  .stage { position: sticky; top: 0; z-index: 3; box-shadow: 0 6px 16px rgb(0 0 0 / .12); border-radius: 0; border-inline: 0;
+    margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); } /* 화면 좌우 끝까지 */
+  .stage-canvas { width: 100%; aspect-ratio: 590 / 465; max-height: 32vh; max-height: 32svh; } /* width 를 주어야 높이가 막혀도 폭이 줄지 않는다 */
+  .legend { font-size: 11px; line-height: 1.5; padding: 6px 16px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } /* 한 줄, 옆으로 밀어 보기 */
+  .steps { margin: 10px 0 14px; }
+  .steps button { min-height: 36px; }
+  .rail { border-left: 0; padding: 0; overflow: visible; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(320px, 86vw); box-sizing: border-box; background: var(--bg); border-right: 1px solid var(--line);
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    transform: translateX(-105%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .7, .2, 1), visibility .3s; }
+  .drawer-open .sidebar { transform: none; visibility: visible; }
+  .backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .drawer-open .backdrop { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 600px) { .brand-sub { display: none; } }
+@media (prefers-reduced-motion: reduce) { .enter, .steps button.just, .ic.ok.just { animation: none; } .progress i, .sidebar { transition: none; } }
+@media (max-width: 420px) { .book-link { font-size: 12px; } }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <button class="menu-btn" id="menu" aria-controls="sidebar" aria-expanded="false" aria-label="목차 열기"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
+    <a class="brand" href="#">AWS DEA-C01</a>
+    <span class="brand-sub">입체 그림으로 쌓아 가는 수업</span>
+    <a class="book-link" href="book.html">책으로 보기 · 시간 재는 모의고사</a>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="목차">
+      <nav id="course"></nav>
+    </aside>
+    <main class="sheet">
+      <div class="lesson-head">
+        <span class="eyebrow" id="eyebrow"></span>
+        <h1 id="lesson-title"></h1>
+        <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+      </div>
+      <section class="stage" id="scene-box">
+        <div class="stage-canvas" id="scene"></div>
+        <p class="legend" id="legend"></p>
+        <div class="info" id="info" hidden></div>
+      </section>
+      <div class="steps" id="steps" aria-label="단계"></div>
+    </main>
+    <aside class="rail" id="rail">
+      <div class="guide" aria-live="polite">
+        <span class="chapter" id="chapter"></span>
+        <h2 class="step-title" id="title"></h2>
+        <div class="body" id="body"></div>
+        <div id="extra"></div>
+        <div class="callout" id="callout" hidden><strong id="callout-kind"></strong><span id="callout-text"></span></div>
+        <div id="ox"></div>
+        <div id="links"></div>
+        <ul class="changes" id="changes"></ul>
+      </div>
+      <div class="panel" id="panel" hidden>
+        <h3 id="panel-title"></h3>
+        <div id="panel-body"></div>
+      </div>
+      <p class="foot" id="foot"></p>
+      <div class="guide-nav">
+        <button class="btn" id="prev">이전</button>
+        <button class="btn primary" id="next">다음</button>
+      </div>
+    </aside>
+  </div>
+  <div class="backdrop" id="backdrop"></div>
+</div>
+<div class="term-card" id="term-card" role="status" hidden></div>
+<button class="ask-pop" id="ask-pop" type="button" hidden></button>
+<dialog class="gloss" id="gloss" aria-labelledby="gloss-title">
+  <form class="gloss-head" method="dialog"><h2 id="gloss-title">용어 사전</h2><button class="btn">닫기</button></form>
+  <form class="gloss-ask" id="gloss-ask"><input id="gloss-q" autofocus autocomplete="off" placeholder="찾을 낱말, 또는 궁금한 단어" aria-label="찾을 낱말, 또는 궁금한 단어"><button class="btn primary">궁금해요</button></form>
+  <p class="gloss-note" id="gloss-note"></p>
+  <div class="gloss-list" id="gloss-list"></div>
+</dialog>
+
+<script>
+/* AWS DEA-C01 코스 엔진 (감정평가사 1차 기초 코스 엔진을 그대로 가져와 고침)
+ * 수업 파일(src/lessons/*.js)은 Course.lesson({...})으로 데이터만 넘긴다.
+ * 엔진은 그 데이터로 입체 그림(아이소메트릭 SVG)·단계·표·문제·목차를 그린다.
+ *
+ * 장면(scene)은 그릴 것들의 배열이다. 한 줄 = 하나. t 로 종류를 고른다.
+ *   ground  {x,y,w,d}                     바닥판
+ *   flat    {x,y,w,d,cls}                 바닥에 붙은 면 (cls: road · region · stream · hot · cool · fence)
+ *   line    {from:[x,y,z],to,cls}         바닥 선 (cls: lane · link-dash)
+ *   slab    {x,y,w,d,h?,z?,mat}           낮은 판 (mat: m-subject 노랑 · m-case 흰 점선 · m-lot · m-far)
+ *   box     {x,y,w,d,h,z?,mat}            상자 (mat: m-civic 서비스 · m-house · m-subject · m-la/lb/lc 반투명 · m-doc · m-vol) / house · vol · doc 은 재질이 정해진 상자
+ *   factory {x,y,w,d,h}                   톱니 지붕 공장 (변환 엔진)
+ *   gate    {from:[x,y],to:[x,y],warn?}   길을 가로지르는 문 (검사·권한·한도)
+ *   person  {x,y,mat,label?,tone?}        사람, 머리 높이 1.45 (mat: p-a 파랑 · p-b 주황 · p-c 초록 · p-ink · p-muted)
+ *   link    {from:[x,y,z],to,kind,label?,flow?,lift?}  공중 화살표 (kind: own 데이터 흐름 · claim 실패·위험 · ask 실행 지시)
+ *   runner  {route,kind:'packet'|'column'|'person',gates:[{at,f?,label?}],base,stop,...}  길을 따라 달리는 것 하나
+ *   tag     {at:[x,y,z],lines,tone?,side?}  이름표 (tone: paper · accent · good · warn, side: right → 오른쪽에 붙임)
+ * 공통: id(앞 단계에 없던 id 는 위에서 떨어지며 나타남) · info(누르면 뜨는 설명) · dim(흐리게) · bg(좁은 화면 확대에서 뺄 배경)
+ */
+"use strict";
+// 목차는 나무 하나: 맨 위(ROOT) → 묶음(도메인·문제 풀이) → 수업. 수업은 lesson.unit 으로 자기 묶음 id 를 가리킨다.
+const Course = { tree: { title: "", children: [] }, lessons: [] };
+Course.root = (t) => { Course.tree = t; };
+Course.lesson = (l) => Course.lessons.push(l);
+Course.gloss = {};
+Course.terms = (a) => a.forEach((t) => { if (Course.gloss[t.w]) throw new Error("용어 중복: " + t.w); Course.gloss[t.w] = t; });
+// 문제 묶음: 문제마다 한 단계(그림 없음). 항목 { q, o[4], a(0부터), why, topic }
+// 틀린 보기를 고르면 다시 고르게 하고, 맞히면 아래 칸에 풀이를 보여 준다. topic 이 같은 수업 단계와 서로 링크된다
+const CIRC = "①②③④⑤";
+Course.drill = (m, items) => Course.lesson({ ...m, past: true, minutes: items.length * 2, steps: items.map((x, n) => ({
+  short: n + 1 + "번", chapter: "exam", title: n + 1 + "번 · " + x.topic, topic: x.topic, body: [x.q],
+  quiz: { options: x.o.map((v, i) => ({ v: CIRC[i] + " " + v, ok: i === x.a,
+      why: i === x.a ? "정답 · 풀이는 아래 칸에 있음" : "오답 · 문제의 조건(지연·운영 부담·비용·코드 변경)에 맞지 않음. 다시 골라 보세요" })),
+    explain: `<p class="why-one">${x.why}</p><p class="key">※ 정답: ${CIRC[x.a]} ${x.o[x.a]}</p>` },
+})) });
+
+// 수업 ↔ 문제: 수업 단계의 topics 와 문제의 topic 이 같으면 서로 링크한다. 주소는 #수업id/단계번호
+const stepsWhere = (f) => Course.lessons.flatMap((L) => L.steps.map((s, i) => ({ L, s, i })).filter((r) => f(r)));
+const pastOf = (t) => stepsWhere((r) => r.L.past && r.s.topic === t);
+const taughtIn = (t) => stepsWhere((r) => !r.L.past && (r.s.topics || []).includes(t));
+function linksHTML(st) {
+  const a = (r, text) => `<a href="#${r.L.id}/${r.i + 1}">${esc(text)}</a>`;
+  const rows = st.topic ? taughtIn(st.topic).map((r) => a(r, r.L.title + " › " + r.s.short))
+    : (st.topics || []).flatMap(pastOf).map((r) => a(r, r.L.title + " · " + r.s.short));
+  return rows.length ? `<div class="links"><b>${st.topic ? "관련 수업" : "이 내용을 묻는 문제"}</b><ul>${rows.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : "";
+}
+
+// ── 입체 투영: 땅 위 (x, y)와 높이 z 를 화면 좌표로 ─────────────────────────────
+const C30 = Math.cos(Math.PI / 6), U = 24;
+const VB = { x: -240, y: -95, w: 590, h: 465 };
+const P = (x, y, z = 0) => [(x - y) * C30 * U, (x + y) * U / 2 - z * U];
+const r1 = (n) => Math.round(n * 10) / 10;
+const pts = (a) => a.map(([x, y]) => r1(x) + "," + r1(y)).join(" ");
+const face = (a, c) => `<polygon class="${c}" points="${pts(a)}"/>`;
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+const fmt = (n) => Math.round(n).toLocaleString("ko-KR");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function box(x, y, w, d, h, mat, z = 0) {
+  const t = z + h;
+  const L = [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, t), P(x, y + d, t)];
+  const R = [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, t), P(x + w, y, t)];
+  const T = [P(x, y, t), P(x + w, y, t), P(x + w, y + d, t), P(x, y + d, t)];
+  return `<g class="${mat}">${face(L, "f")}${face(L, "sl")}${face(R, "f")}${face(R, "sr")}${face(T, "f tp")}</g>`;
+}
+const flat = (x, y, w, d, c) => face([P(x, y), P(x + w, y), P(x + w, y + d), P(x, y + d)], c);
+function factory(x, y, w, d, h, mat = "m-house") {
+  let s = box(x, y, w, d, h, mat);
+  const k = w / 3, r = 0.45;
+  for (let i = 0; i < 3; i++) {
+    const a = x + i * k, b = a + k, side = [P(b, y, h), P(b, y + d, h), P(b, y + d, h + r), P(b, y, h + r)], tri = [P(a, y + d, h), P(b, y + d, h), P(b, y + d, h + r)];
+    s += `<g class="${mat}">${face([P(a, y, h), P(b, y, h + r), P(b, y + d, h + r), P(a, y + d, h)], "f tp")}${face(side, "f")}${face(side, "sr")}${face(tri, "f")}${face(tri, "sl")}</g>`;
+  }
+  return s;
+}
+function gate([x0, y0], [x1, y1], warn) {
+  const p = 0.12, h = 1.05, m = "m-gate" + (warn ? " warn" : "");
+  return box(x0, y0, p, p, h, m) + box(x1 - (x1 > x0 ? p : 0), y1 - (y1 > y0 ? p : 0), p, p, h, m) +
+    box(Math.min(x0, x1), Math.min(y0, y1), Math.max(Math.abs(x1 - x0), p), Math.max(Math.abs(y1 - y0), p), 0.14, m, h);
+}
+function person(x, y, mat) { // 원기둥 몸 + 둥근 머리
+  const rx = 0.32 * 1.2247 * U, ry = 0.32 * 0.7071 * U, [bx, by] = P(x, y, 0.12), [tx, ty] = P(x, y, 1.1), [hx, hy] = P(x, y, 1.45);
+  return `<g class="${mat}"><path class="f" d="M${r1(bx - rx)} ${r1(by)}A${r1(rx)} ${r1(ry)} 0 0 0 ${r1(bx + rx)} ${r1(by)}L${r1(tx + rx)} ${r1(ty)}A${r1(rx)} ${r1(ry)} 0 0 1 ${r1(tx - rx)} ${r1(ty)}Z"/><ellipse class="f tp" cx="${r1(tx)}" cy="${r1(ty)}" rx="${r1(rx)}" ry="${r1(ry)}"/><circle class="f" cx="${r1(hx)}" cy="${r1(hy)}" r="${r1(0.28 * U)}"/></g>`;
+}
+function arcGeo(e) { // 두 점 사이를 위로 휘어 잇는 2차 곡선. mid 는 곡선 한가운데의 땅 좌표
+  const [x0, y0, z0] = e.from, [x1, y1, z1] = e.to, c = [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(z0, z1) + (e.lift ?? 1.2)];
+  return { a: P(x0, y0, z0), c: P(...c), b: P(x1, y1, z1), mid: [0.25 * x0 + 0.5 * c[0] + 0.25 * x1, 0.25 * y0 + 0.5 * c[1] + 0.25 * y1, 0.25 * z0 + 0.5 * c[2] + 0.25 * z1] };
+}
+const qpt = (g, t) => [0, 1].map((i) => (1 - t) ** 2 * g.a[i] + 2 * (1 - t) * t * g.c[i] + t * t * g.b[i]);
+
+// ── 이름표: 글자 폭을 어림해 상자를 만들고, 앞서 놓은 이름표와 겹치면 위로 올린다 ─────────
+const tw = (s, px) => [...s].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e80 ? px : px * 0.6), 0);
+let TS = 1; // 이름표 배율: 휴대폰처럼 그림이 작게 그려지면 화면 위 글자가 11px 밑으로 줄지 않게 키운다
+const tagScale = (w) => (w > 0 ? r1(clamp(11 / (12.5 * w / VB.w), 1, 1.6)) : 1); // 그림 칸 너비 기준 (좁은 화면은 내용에 맞춰 더 당긴다)
+function tagBox(sx, sy, lines) {
+  const w = Math.max(...lines.map((l) => tw(l, 12.5 * TS))) + 18 * TS, h = (lines.length * 17 + 9) * TS;
+  return { x: clamp(sx - w / 2, VB.x + 4, VB.x + VB.w - w - 4), y: sy - 10 * TS - h, w, h };
+}
+function tagSVG(lines, tone, sx, sy, b) {
+  const ex = clamp(sx, b.x + 6, b.x + b.w - 6), ey = sy < b.y ? b.y : sy > b.y + b.h ? b.y + b.h : sy;
+  return `<g class="tag t-${tone || "paper"}"><path class="stem" d="M${r1(sx)} ${r1(sy)}L${r1(ex)} ${r1(ey)}"/><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" rx="${5 * TS}"/>${lines.map((l, i) =>
+    `<text x="${r1(b.x + b.w / 2)}" y="${r1(b.y + (4.5 + 17 * (i + 0.8)) * TS)}" text-anchor="middle"${i ? ' class="sub"' : ""}${TS > 1 ? ` style="font-size:${r1(12.5 * TS)}px"` : ""}>${l}</text>`).join("")}</g>`;
+}
+function placeTags(list, wrap) {
+  const placed = [];
+  return list.map((e) => {
+    const [sx, sy] = P(...e.at), b = tagBox(sx, sy, e.lines);
+    if (e.side === "right") { b.x = clamp(sx + 14, VB.x + 4, VB.x + VB.w - b.w - 4); b.y = sy - b.h / 2; }
+    for (let n = 0; n < 14; n++) {
+      const hit = placed.find((o) => b.x < o.x + o.w + 4 && b.x + b.w + 4 > o.x && b.y < o.y + o.h + 4 && b.y + b.h + 4 > o.y);
+      if (!hit) break;
+      b.y = hit.y - b.h - 6;
+    }
+    b.y = clamp(b.y, VB.y + 4, VB.y + VB.h - b.h - 4); // 위로 밀려 올라가도 그림 밖으로는 안 나감
+    placed.push(b);
+    return wrap(e, tagSVG(e.lines, e.tone, sx, sy, b));
+  }).join("");
+}
+
+// ── 장면 한 장: 바닥 → 낮은 판 → 높은 것(앞뒤 순서) → 화살표 → 움직이는 것 → 이름표 ──────────
+function drawScene(ents, fresh, alt) {
+  const infos = [], tags = [], solids = [], flows = [];
+  let base = "", flats = "", links = "", runner = null;
+  const wrap = (e, inner) => {
+    const cls = [e.dim ? "out" : "", e.bg ? "bg" : "", e.id && fresh.has(e.id) ? "enter" : ""].join(" ").trim();
+    let a = cls ? ` class="${cls}"` : "";
+    if (e.info) { infos.push(e.info); a += ` data-info="${infos.length - 1}" tabindex="0" role="button" aria-label="설명 보기"`; }
+    return `<g${a}>${inner}</g>`;
+  };
+  const MAT = { house: "m-house", vol: "m-vol", doc: "m-doc" };
+  for (const e of ents) {
+    switch (e.t) {
+      case "ground": base += box(e.x, e.y, e.w, e.d, 0.25, "m-ground", -0.25); break;
+      case "flat": flats += wrap(e, flat(e.x, e.y, e.w, e.d, e.cls)); break;
+      case "line": flats += wrap(e, `<path class="${e.cls}" d="M${pts([P(...e.from), P(...e.to)])}"/>`); break;
+      case "slab": flats += wrap(e, box(e.x, e.y, e.w, e.d, e.h ?? 0.12, e.mat, e.z ?? 0)); break;
+      case "box": case "house": case "vol": case "doc":
+        solids.push([e.x + e.w / 2 + e.y + e.d / 2, wrap(e, box(e.x, e.y, e.w, e.d, e.h, e.mat || MAT[e.t], e.z ?? 0))]); break;
+      case "factory": solids.push([e.x + e.w / 2 + e.y + e.d / 2, wrap(e, factory(e.x, e.y, e.w, e.d, e.h, e.mat))]); break;
+      case "gate": solids.push([(e.from[0] + e.to[0] + e.from[1] + e.to[1]) / 2, wrap(e, gate(e.from, e.to, e.warn))]); break;
+      case "person":
+        solids.push([e.x + e.y, wrap(e, person(e.x, e.y, e.mat || "p-ink"))]);
+        if (e.label) tags.push({ at: [e.x, e.y, 1.8], lines: e.label, tone: e.tone, info: e.info, id: e.id });
+        break;
+      case "link": {
+        const g = arcGeo(e), k = e.kind || "own";
+        links += wrap(e, `<path class="lk lk-${k}" d="M${r1(g.a[0])} ${r1(g.a[1])}Q${r1(g.c[0])} ${r1(g.c[1])} ${r1(g.b[0])} ${r1(g.b[1])}" marker-end="url(#ah-${k})"/>`);
+        if (e.flow) flows.push({ ...g, k });
+        if (e.label) tags.push({ at: g.mid, lines: e.label, tone: e.tone || { own: "accent", claim: "warn" }[k] || "paper", id: e.id, info: e.info });
+        break;
+      }
+      case "runner": runner = e; break;
+      case "tag": tags.push(e); break;
+    }
+  }
+  solids.sort((a, b) => a[0] - b[0]);
+  const defs = `<defs>${["own", "claim", "ask"].map((k) => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-${k}"/></marker>`).join("")}</defs>`;
+  const svg = `<svg viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" role="img" aria-label="${alt || ""}">${defs}${base}${flats}${solids.map((s) => s[1]).join("")}${links}<g id="dynbox"></g>${placeTags(tags, wrap)}<g id="dyntag"></g></svg>`;
+  return { svg, infos, runner, flows };
+}
+
+// ── 움직이는 것: 화살표 위 점 흐름 + 길을 따라 달리는 것 하나 ───────────────────────
+const segLen = (r, i) => Math.hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1]);
+function along(r, d) {
+  for (let i = 1; i < r.length; i++) {
+    const L = segLen(r, i);
+    if (d <= L) return [r[i - 1][0] + (r[i][0] - r[i - 1][0]) * d / L, r[i - 1][1] + (r[i][1] - r[i - 1][1]) * d / L];
+    d -= L;
+  }
+  return r[r.length - 1];
+}
+function distOf(r, [x, y]) {
+  let s = 0;
+  for (let i = 1; i < r.length; i++) {
+    const [ax, ay] = r[i - 1], [bx, by] = r[i], L = segLen(r, i);
+    if (Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) < 1e-6 && Math.hypot(x - ax, y - ay) <= L + 1e-6) return s + Math.hypot(x - ax, y - ay);
+    s += L;
+  }
+  throw new Error("문 자리가 경로 위에 없음: " + x + "," + y);
+}
+let anim = null;
+function setupAnim(runner, flows) {
+  let run = null;
+  if (runner) {
+    const r = runner.route, total = r.slice(1).reduce((a, _, i) => a + segLen(r, i + 1), 0);
+    const gates = (runner.gates || []).map((g) => ({ ...g, d: distOf(r, g.at) }));
+    const stop = { still: 0, end: total, before: gates.length ? Math.max(0, gates[0].d - 0.7) : 0 }[runner.stop] ?? (gates.length ? gates[gates.length - 1].d + 0.8 : 0);
+    run = { ...runner, gates, stop, total };
+  }
+  anim = { t0: performance.now(), flows, run };
+}
+function frame(now) {
+  const db = document.getElementById("dynbox"), dt = document.getElementById("dyntag");
+  if (!anim || !db) return;
+  let s = "", t = "";
+  for (const f of anim.flows) for (let i = 0; i < 3; i++) {
+    const [x, y] = qpt(f, reduced ? (i + 1) / 4 : ((now - anim.t0) / 1800 + i / 3) % 1);
+    s += `<circle class="dot dot-${f.k}" cx="${r1(x)}" cy="${r1(y)}" r="3.4"/>`;
+  }
+  const R = anim.run;
+  if (R) {
+    const speed = 1.7, cycle = R.stop + 1.4 * speed;
+    const d = reduced || R.stop === 0 ? R.stop : Math.min(((now - anim.t0) / 1000 * speed) % cycle, R.stop);
+    const [x, y] = along(R.route, d);
+    let label, top;
+    if (R.kind === "column") { // 1㎡ 가격 기둥: 문을 지날 때마다 값과 높이가 바뀐다
+      let v = R.base, h = v / R.hs;
+      for (const g of R.gates) {
+        if (d <= g.d) break;
+        const k = Math.min(1, (d - g.d) / 0.35), nv = v * g.f;
+        h = v / R.hs + (nv - v) / R.hs * k; v = nv;
+      }
+      s += box(x - R.col / 2, y - R.col / 2, R.col, R.col, h, "m-token", 0.12);
+      label = fmt(v) + R.unit; top = h + 0.12;
+    } else if (R.kind === "packet") { // 데이터 꾸러미: 작은 상자 하나. 문을 지날 때마다 이름표가 바뀐다
+      label = R.base;
+      for (const g of R.gates) if (d > g.d) label = g.label;
+      const k = R.size || 0.55;
+      s += box(x - k / 2, y - k / 2, k, k, k, R.mat || "m-token", 0.12);
+      top = k + 0.2;
+    } else { // 사람: 문을 지날 때마다 이름표가 바뀐다
+      label = R.base;
+      for (const g of R.gates) if (d > g.d) label = g.label;
+      s += person(x, y, R.mat || "p-a");
+      top = 1.8;
+    }
+    if (R.tag !== false && d <= (R.hideAfter ?? Infinity)) {
+      const [sx, sy] = P(x, y, top), b = tagBox(sx, sy, [label]);
+      b.x = clamp(sx + 14, VB.x + 4, VB.x + VB.w - b.w - 4); b.y = sy - b.h / 2 + 10;
+      t = tagSVG([label], R.tone || "accent", sx, sy, b);
+    }
+  }
+  db.innerHTML = s; dt.innerHTML = t;
+}
+(function loop(t) { if (!document.hidden) frame(t); requestAnimationFrame(loop); })(performance.now());
+
+// ── 보관: 브라우저에 진도를 적는다 (막혀 있어도 수업은 돌아간다) ─────────────────────
+const store = {
+  get(k) { try { return localStorage.getItem("dea:" + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("dea:" + k, v); } catch (e) {} },
+};
+
+// ── 수업 화면 ────────────────────────────────────────────────────────────
+const $ = (id) => document.getElementById(id);
+const CHAPTER = { problem: "문제", setup: "준비", technique: "기법", concept: "개념", detail: "실전 디테일", solution: "답", recap: "정리", exam: "시험 문제" };
+const CALLOUT = { tip: "※ 도움말", insight: "※ 핵심", warn: "※ 함정" };
+const S = { L: null, step: 0, prev: -1, pick: null, shown: null, infos: [], closed: new Set() };
+
+function runLedger(rows, upto) { // 장부 줄을 차례로 곱해 각 줄의 값을 붙인다
+  let v = 0, unit = "";
+  return rows.filter((r) => r.step == null || r.step <= upto).map((r) => {
+    v = r.start != null ? r.start : v * r.x; unit = r.unit || unit;
+    return { ...r, v, unit };
+  });
+}
+function ledgerHTML(rows, now) {
+  const last = rows[rows.length - 1];
+  return `<div class="scroll"><table>${rows.map((r) =>
+    `<tr class="${r.step === now ? "now" : ""}"><th scope="row">${r.label}</th><td class="op">${r.op || ""}</td><td class="num">${fmt(r.v)}<span class="unit">${r.unit}</span></td></tr>`).join("")}</table></div>
+    <div class="total"><span>지금 값</span><b id="total" data-v="${last.v}">${fmt(last.v)}</b></div>`;
+}
+function countUp(el, from, to) {
+  if (reduced || from == null || from === to) return;
+  const t0 = performance.now();
+  const tick = (t) => { const k = Math.min(1, (t - t0) / 450); el.textContent = fmt(from + (to - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+const quizState = (st) => ({ pick: S.pick, opt: st.quiz && S.pick != null ? st.quiz.options[S.pick] : null });
+const sceneOf = (st) => (typeof st.scene === "function" ? st.scene(quizState(st)) : st.scene || []);
+
+function quizHTML(q) {
+  const p = S.pick != null ? q.options[S.pick] : null;
+  let s = q.given ? `<dl class="given">${q.given.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
+  if (q.box) s += `<div class="qbox">${q.box.map((l) => `<p>${l}</p>`).join("")}</div>`;
+  s += `<div class="options" role="group" aria-label="보기">${q.options.map((x, i) => `<button class="opt ${x.ok ? "ok" : "no"}" data-pick="${i}" aria-pressed="${S.pick === i}">${x.v}</button>`).join("")}</div>`;
+  if (p) s += `<div class="feedback callout" data-k="${p.ok ? "insight" : "warn"}"><p>${p.why}</p>${p.go != null ? `<button class="linkbtn" data-go="${p.go}">‘${S.L.steps[p.go].short}’ 단계 다시 보기</button>` : ""}</div>`;
+  return s;
+}
+function oxHTML(o) { // 단계마다 ○× 한 문제: 읽은 직후 떠올려 보기. 고르면 정답과 이유
+  const done = S.ox != null;
+  return `<div class="ox"><strong>○× 한 문제</strong><p>${o.q}</p><div class="ox-btns" role="group" aria-label="○ 또는 ×">${[true, false].map((v) =>
+    `<button class="ox-b${done && v === o.a ? " ans" : ""}" data-ox="${+v}" aria-pressed="${S.ox === v}" aria-label="${v ? "맞다" : "틀리다"}">${v ? "○" : "✕"}</button>`).join("")}</div>${done
+    ? `<p class="ox-res ${S.ox === o.a ? "good" : "bad"}">${S.ox === o.a ? "맞혔음" : "틀렸음"} · 정답 ${o.a ? "○" : "×"}. ${o.why}</p>` : ""}</div>`;
+}
+
+function renderLesson() {
+  const L = S.L, st = L.steps[S.step];
+  document.body.classList.toggle("past", !!L.past);
+  document.title = L.title + " · AWS DEA-C01";
+  $("eyebrow").textContent = [Course.tree, ...pathTo(Course.tree, L.unit)].map((n) => n.title).join(" › ");
+  $("lesson-title").textContent = L.title;
+  $("progress").style.width = ((S.step + 1) / L.steps.length) * 100 + "%";
+  const ch = $("chapter"); ch.textContent = CHAPTER[st.chapter] || ""; ch.dataset.c = st.chapter;
+  $("title").textContent = st.title;
+  $("extra").innerHTML = st.quiz ? quizHTML(st.quiz) : "";
+  const co = $("callout"); co.hidden = !st.callout;
+  if (st.callout) { co.dataset.k = st.callout.kind; $("callout-kind").textContent = CALLOUT[st.callout.kind]; }
+  $("ox").innerHTML = st.ox ? oxHTML(st.ox) : "";
+  $("links").innerHTML = linksHTML(st);
+  renderText(st);
+  $("changes").innerHTML = (st.changes || []).map((c) => `<li class="${{ "+": "p", "−": "m", "=": "e" }[c[0]] || ""}">${c}</li>`).join("");
+  $("foot").textContent = L.foot || "";
+
+  // 장면: 바로 앞 단계에서 넘어왔으면 새로 생긴 것만 떨어뜨린다
+  const ents = sceneOf(st), ids = (es) => new Set(es.filter((e) => e.id).map((e) => e.id));
+  const before = S.prev >= 0 && S.prev === S.step - 1 ? ids(sceneOf(L.steps[S.prev])) : null; // 처음 열 때(prev -1)는 앞 단계가 없다
+  const fresh = before ? new Set([...ids(ents)].filter((k) => !before.has(k))) : new Set();
+  TS = tagScale($("scene").clientWidth);
+  const out = drawScene(ents, fresh, st.alt || st.title);
+  $("scene").innerHTML = out.svg;
+  S.narrow = narrow();
+  viewTo($("scene").firstElementChild, S.narrow ? fitView($("scene").firstElementChild, out.runner) : null);
+  S.infos = out.infos;
+  $("info").hidden = true;
+  setupAnim(out.runner, out.flows);
+  $("legend").innerHTML = (L.legend || ["그림 속 건물·사람·문을 누르면 설명이 나옵니다"]).map((x) => `<span>${x}</span>`).join("");
+
+  // 오른쪽 아래 칸: 계산 장부 · 단계별 표 · 없으면 숨김
+  let panel = null, title = "";
+  if (st.quiz) {
+    const solved = S.pick != null && st.quiz.options[S.pick].ok;
+    if (st.quiz.ledger) { title = "풀이"; panel = solved ? ledgerHTML(runLedger(st.quiz.ledger, Infinity), -1) : '<p class="empty">정답을 고르면 풀이가 여기에 나옵니다.</p>'; }
+    else if (st.quiz.explain) { title = "풀이"; panel = solved ? st.quiz.explain : '<p class="empty">정답을 고르면 풀이가 여기에 나옵니다.</p>'; }
+  } else if (st.panel) { title = st.panel.title; panel = st.panel.html; }
+  else if (L.ledger) {
+    const rows = runLedger(L.ledger, S.step); title = "계산 장부";
+    panel = rows.length ? ledgerHTML(rows, S.step) : '<p class="empty">사례를 고르고 나면 계산이 여기 한 줄씩 쌓입니다.</p>';
+  }
+  $("panel").hidden = !panel;
+  $("panel-title").textContent = title;
+  $("panel-body").innerHTML = panel || "";
+  const tot = $("total");
+  if (tot) { const v = +tot.dataset.v; countUp(tot, S.shown, v); S.shown = v; } else S.shown = null;
+
+  const fin = finOf(L);
+  $("steps").innerHTML = L.steps.map((s, i) => `<button data-go="${i}" class="${fin.has(i) ? "done" : ""}${i === S.just ? " just" : ""}"${i === S.step ? ' aria-current="step"' : ""}${fin.has(i) ? ' aria-label="' + s.short + ' (완료)"' : ""}>${s.short}</button>`).join("");
+  const sc = $("steps"), cb = sc.querySelector("[aria-current]"); // 페이지 말고 막대만 가로로
+  sc.scrollLeft = cb.offsetLeft - sc.offsetLeft - sc.clientWidth / 2 + cb.offsetWidth / 2;
+  // 이전·다음만. 마지막 단계에서는 초록 단추로 다음 단계(다음 수업이 속한 묶음)를 보여 준다
+  const last = S.step === L.steps.length - 1, nextL = nextLesson(L), nx = $("next");
+  nx.classList.toggle("go-next", last);
+  nx.textContent = !last ? "다음" : nextL ? "다음 단계: " + nextLabel(L, nextL) + " →" : "수업 완료";
+  $("prev").disabled = S.step === 0;
+  if (S.prev !== S.step) {
+    $("rail").scrollTop = 0;
+    // 좁은 화면: 그림은 위에 붙어 있으니, 새 단계의 단계 막대·설명 첫머리가 그림 바로 밑에 오게 올린다
+    const y = $("steps").getBoundingClientRect().top + scrollY - $("scene-box").offsetHeight - 8;
+    if (S.narrow && scrollY > y) scrollTo(0, y);
+  }
+  S.prev = S.step;
+  store.set("step:" + L.id, S.step);
+  renderSidebar();
+  S.just = null;
+}
+// ── 좁은 화면(그림이 위에 붙는 배치): 단계마다 그림 속 내용에 맞춰 화면을 당겨 크게 보인다 ─────────
+const narrow = () => getComputedStyle($("scene-box")).position === "sticky";
+function fitView(svg, runner) { // 배경(바닥 판·도로·동네 집·빈 필지)을 뺀 사람·건물·화살표·이름표, 달리는 것의 길을 모두 담는 영역
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
+  svg.querySelectorAll("polygon, path, rect, text").forEach((el) => {
+    if (el.closest(".m-ground, .m-house, .m-lot, .bg, defs") || /road|lane/.test(el.getAttribute("class") || "")) return;
+    const b = el.getBBox();
+    if (b.width || b.height) add(b.x, b.y, b.x + b.width, b.y + b.height);
+  });
+  if (runner) for (const [x, y] of runner.route) { const [sx, sy] = P(x, y), ty = P(x, y, 4)[1]; add(sx - 10, ty - 20 * TS, sx + 140 * TS, sy); }
+  if (!(x1 > x0)) return null;
+  x0 -= 12; y0 -= 12; x1 += 12; y1 += 12;
+  // 실제 그림 칸 비율로, 내용이 다 들어가는 가장 작은 화면. 당겨도 1.8배까지.
+  // 원래(VB)보다 멀리는 가지 않되, 그림 칸이 납작해 위아래가 안 들어갈 때만 1.25배까지 물러난다(더 물러나면 이름표가 너무 작아짐)
+  const c = svg.parentNode, ar = c.clientWidth / c.clientHeight || VB.w / VB.h, tall = (y1 - y0) * ar;
+  const w = clamp(Math.max(x1 - x0, tall), VB.w / 1.8, clamp(tall, VB.w, VB.w * 1.25)), h = w / ar;
+  const y = y1 - y0 > h ? y0 : (y0 + y1 - h) / 2; // 그래도 안 들어가면 위(이름표)를 남기고 아래 바닥을 자른다
+  return [(x0 + x1 - w) / 2, y, w, h];
+}
+let viewAnim = 0;
+function viewTo(svg, v) { // 앞 단계 화면에서 새 화면으로 0.45초 동안 옮긴다
+  const full = [VB.x, VB.y, VB.w, VB.h], to = v || full, from = S.view || full, set = (a) => svg.setAttribute("viewBox", a.map(r1).join(" "));
+  S.view = to; cancelAnimationFrame(viewAnim);
+  if (reduced || from.every((x, i) => Math.abs(x - to[i]) < 1)) return set(to);
+  set(from);
+  const t0 = performance.now(), tick = (t) => { const k = Math.min(1, (t - t0) / 450), e = 1 - (1 - k) ** 3; set(from.map((x, i) => x + (to[i] - x) * e)); if (k < 1) viewAnim = requestAnimationFrame(tick); };
+  viewAnim = requestAnimationFrame(tick);
+}
+const canFinish = (st) => !st.quiz || (S.pick != null && st.quiz.options[S.pick].ok);
+const finOf = (L) => new Set((store.get("fin:" + L.id) || "").split(",").filter(Boolean).map(Number));
+function nextLabel(L, n) { // 다음 수업이 다른 묶음이면 처음 갈라지는 묶음 이름(개요 → '도메인 1'), 같은 묶음이면 수업 제목
+  const a = pathTo(Course.tree, L.unit), d = pathTo(Course.tree, n.unit).find((x, i) => x !== a[i]);
+  return d ? d.title : n.title;
+}
+function advance() { // 지금 단계를 완료로 적고(시험 문제는 정답일 때만) 다음 단계, 마지막이면 다음 수업으로
+  const L = S.L, st = L.steps[S.step], last = S.step === L.steps.length - 1;
+  if (canFinish(st)) {
+    const f = finOf(L); f.add(S.step); store.set("fin:" + L.id, [...f].join(","));
+    if (last) store.set("done:" + L.id, "1");
+    S.just = S.step;
+  }
+  if (!last) return go(S.step + 1);
+  const n = nextLesson(L);
+  if (n) location.hash = n.id; else renderLesson();
+}
+
+// ── 왼쪽 목차(ROOT 부터 내려가는 나무)와 길 찾기 (#수업id) ─────────────────────────
+const lessonsIn = (id) => Course.lessons.filter((l) => l.unit === id).sort((a, b) => a.order - b.order);
+const ordered = (n = Course.tree) => [...(n.id ? lessonsIn(n.id) : []), ...(n.children || []).flatMap((c) => ordered(c))];
+const nextLesson = (L) => { const a = ordered(), i = a.indexOf(L); return a[i + 1] || null; };
+function pathTo(n, id) { // ROOT 아래에서 id 묶음까지 내려가는 길 (ROOT 는 빼고)
+  for (const c of n.children || []) { if (c.id === id) return [c]; const p = pathTo(c, id); if (p.length) return [c, ...p]; }
+  return [];
+}
+const ICON = {
+  folder: '<svg class="ic" viewBox="0 0 20 16" aria-hidden="true"><path d="M1.5 2.5h5.2l1.6 1.8h10.2v9.2h-17z" fill="currentColor"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  file: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  done: '<svg class="ic done" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8.2 7 10.2 11 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  ok: '<svg class="ic ok" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path class="ok-tick" d="M4.8 8.2 7 10.4 11.2 6" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  book: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h4.5A1.5 1.5 0 0 1 8 4v9.5A1.5 1.5 0 0 0 6.5 12H2z M14 2.5H9.5A1.5 1.5 0 0 0 8 4v9.5A1.5 1.5 0 0 1 9.5 12H14z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+};
+function tally(n) { // 묶음 아래 수업 수와 다 들은 수
+  const own = n.id ? lessonsIn(n.id) : [];
+  return (n.children || []).map(tally).reduce((a, k) => ({ all: a.all + k.all, done: a.done + k.done }),
+    { all: own.length, done: own.filter((l) => store.get("done:" + l.id)).length });
+}
+function leafHTML(l) {
+  const done = store.get("done:" + l.id), fin = finOf(l), cur = S.L === l;
+  const steps = cur ? `<ul class="tree step-tree">${l.steps.map((s, i) => `<li class="leaf"><button class="step-link${i === S.step ? " is-current" : ""}${fin.has(i) ? " done" : ""}" data-go="${i}"${i === S.step ? ' aria-current="step"' : ""}>${fin.has(i) ? ICON.ok.replace('class="ic ok', `class="ic ok${i === S.just ? " just" : ""}`) : `<span class="num">${i + 1}</span>`}<span class="node-title">${s.short}</span>${fin.has(i) ? '<span class="vh">완료</span>' : ""}</button></li>`).join("")}</ul>` : "";
+  return `<li class="leaf"><a class="leaf-link${cur ? " is-current" : ""}" href="#${l.id}"${cur ? ' aria-current="page"' : ""}>${done ? ICON.done : ICON.file}<span class="node-title">${l.title}</span><span class="node-meta">${done ? "완료" : fin.size ? fin.size + "/" + l.steps.length : l.minutes + "분"}</span></a>${steps}</li>`;
+}
+function nodeHTML(n) {
+  const t = tally(n), key = n.id || n.title;
+  if (!t.all) return `<li class="node soon">${ICON.lock}<span class="node-title">${n.title}${n.note ? `<small>${n.note}</small>` : ""}</span><span class="node-meta">${n.skip ? "" : "준비 중"}</span></li>`;
+  const own = n.id ? lessonsIn(n.id) : [], soon = (title) => `<li class="leaf soon">${ICON.lock}<span class="node-title">${title}</span><span class="node-meta">준비 중</span></li>`;
+  const leaves = n.plan ? n.plan.map((title, i) => { const l = own.find((x) => x.order === i + 1); return l ? leafHTML(l) : soon(title); }) : own.map(leafHTML);
+  const open = !S.closed.has(key), kids = [...(n.children || []).map(nodeHTML), ...leaves];
+  return `<li class="node"><button class="node-head" data-fold="${key}" aria-expanded="${open}">${ICON.chev}<span class="node-title">${n.title}${n.note ? `<small>${n.note}</small>` : ""}</span><span class="node-meta">${t.done}/${t.all}</span></button>${open ? `<ul class="tree">${kids.join("")}</ul>` : ""}</li>`;
+}
+function renderSidebar() {
+  const R = Course.tree, t = tally(R), n = Object.keys(allTerms()).length, wait = pending().length;
+  $("course").innerHTML = `<div class="tree-root">${ICON.folder}<span class="node-title">${R.title}</span><span class="node-meta">${t.done}/${t.all} 수업</span></div><ul class="tree root-tree">${R.children.map(nodeHTML).join("")}</ul>
+    <button class="gloss-btn" data-gloss="">${ICON.book}<span class="node-title">용어 사전</span><span class="node-meta">${n}개${wait ? " · 기다림 " + wait : ""}</span></button>`;
+}
+function setDrawer(open) {
+  document.body.classList.toggle("drawer-open", open);
+  $("menu").setAttribute("aria-expanded", String(open));
+}
+function openLesson(L, at) { // at: 링크가 가리킨 단계(0부터). 없으면 지난번 보던 단계
+  if (S.L !== L || at != null) {
+    const saved = at ?? parseInt(store.get("step:" + L.id), 10);
+    Object.assign(S, { L, step: saved >= 0 && saved < L.steps.length ? saved : 0, prev: -1, pick: null, ox: null, shown: null, just: null, view: null });
+    scrollTo(0, 0);
+  }
+  setDrawer(false);
+  renderLesson();
+}
+function route() { // 주소에 수업이 없으면 아직 다 듣지 않은 첫 수업부터
+  const all = ordered(), [id, n] = location.hash.slice(1).split("/"), L = Course.lessons.find((l) => l.id === id);
+  openLesson(L || all.find((l) => !store.get("done:" + l.id)) || all[0], L && n ? n - 1 : null);
+}
+function go(i) {
+  const L = S.L;
+  if (!L || i < 0 || i === S.step) return;
+  if (i >= L.steps.length) { const n = nextLesson(L); if (n) location.hash = n.id; return; }
+  Object.assign(S, { step: i, pick: null, ox: null }); renderLesson(); // 고른 답은 단계마다 새로
+}
+function showInfo(el, x, y) {
+  const r = $("scene-box").getBoundingClientRect(), card = $("info");
+  card.textContent = S.infos[+el.dataset.info] || ""; card.hidden = !card.textContent;
+  card.style.left = clamp(x - r.left + 12, 8, r.width - 268) + "px";
+  card.style.top = clamp(y - r.top + 12, 8, r.height - 100) + "px";
+}
+
+// ── 용어 사전 ───────────────────────────────────────────────────────────
+// 정식 풀이(glossary.js) + 궁금한 단어(Ask.list). 궁금한 단어는 클로드 화면이면 db 'asks' 에,
+// 아니면 이 브라우저에 모은다. 클로드 화면에서는 클로드가 바로 임시 풀이를 붙인다(sample).
+const Ask = { list: [], db: null, sample: null, busy: new Set(), slow: false, pick: null };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const hex = (s) => [...new TextEncoder().encode(s)].map((b) => b.toString(16).padStart(2, "0")).join(""); // db 문서 이름은 영문·숫자만
+const allTerms = () => { const m = {}; for (const a of Ask.list) if (a.def) m[a.w] = { ...a, auto: true }; return Object.assign(m, Course.gloss); };
+const pending = () => Ask.list.filter((a) => !a.def && !Course.gloss[a.w]);
+const termRe = (words) => words.length ? new RegExp(words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null;
+function termRuns(text, re, used) { // 글을 [글, {w}, 글…] 로 쪼갠다. 낱말마다 처음 한 번만, 긴 낱말 먼저
+  const out = []; let i = 0, m;
+  if (re) { re.lastIndex = 0; while ((m = re.exec(text))) { if (used.has(m[0])) continue; used.add(m[0]); out.push(text.slice(i, m.index), { w: m[0] }); i = m.index + m[0].length; } }
+  out.push(text.slice(i));
+  return out.filter((x) => x !== "");
+}
+function linkTerms(root, re, used) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  for (const n of nodes) {
+    if (n.parentElement.closest("button, a")) continue;
+    const runs = termRuns(n.data, re, used);
+    if (runs.some((r) => r.w)) n.replaceWith(...runs.map((r) => r.w ? Object.assign(document.createElement("button"), { className: "term", type: "button", textContent: r.w, title: "풀이 보기" }) : r));
+  }
+}
+function bodyHTML(st) { // 공문서 개조식: 글 = 1. 항목, 배열 = 바로 앞 항목의 가. 하위 항목. 시험 문제의 문제 글은 번호 없이
+  if (st.quiz) return st.body.map((p) => `<p>${p}</p>`).join("");
+  const items = [], cs = st.case ? `<div class="case"><b>사례</b>${st.case}</div>` : "";
+  for (const b of st.body) Array.isArray(b) ? (items[items.length - 1].sub = b) : items.push({ t: b });
+  return cs + `<ol class="gong">${items.map((it) => `<li>${it.t}${it.sub ? `<ol>${it.sub.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}</li>`).join("")}</ol>`;
+}
+function renderText(st) { // 설명·도움말 글을 쓰고 사전 낱말을 잇는다 (사전이 바뀌면 다시)
+  $("body").innerHTML = bodyHTML(st);
+  $("callout-text").innerHTML = st.callout ? st.callout.text : "";
+  const re = termRe(Object.keys(allTerms())), used = new Set();
+  linkTerms($("body"), re, used); linkTerms($("callout-text"), re, used);
+}
+const plain = (L) => L._text || (L._text = L.steps.map((s) => s.body.flat().join(" ") + " " + (s.callout ? s.callout.text : "")).join(" ").replace(/<[^>]+>/g, ""));
+function termHTML(t) {
+  return `<h3>${esc(t.w)}${t.auto ? '<span class="badge">임시 풀이 · 교재로 확인</span>' : ""}</h3><p>${esc(t.def)}</p>${t.law ? `<p class="law">${esc(t.law)}</p>` : ""}`;
+}
+function termCard(el) {
+  const t = allTerms()[el.textContent], c = $("term-card");
+  if (!t) return;
+  c.innerHTML = termHTML(t) + `<button class="linkbtn" data-gloss="${esc(t.w)}">용어 사전에서 보기</button>`;
+  c.hidden = false;
+  const r = el.getBoundingClientRect(), below = r.bottom + 8 + c.offsetHeight < innerHeight;
+  c.style.left = clamp(r.left, 8, innerWidth - c.offsetWidth - 8) + "px";
+  c.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - c.offsetHeight - 8)) + "px";
+}
+function glossRender(hit) {
+  const q = $("gloss-q").value.trim(), all = allTerms(), wait = pending();
+  const words = Object.keys(all).filter((w) => !q || w.includes(q) || all[w].def.includes(q)).sort((a, b) => a.localeCompare(b, "ko"));
+  $("gloss-note").textContent = (Ask.slow ? "궁금한 단어 목록을 아직 불러오지 못했습니다. " : "") + (Ask.sample
+    ? "궁금한 단어를 적거나 수업 글에서 끌어 고르면 클로드가 바로 임시 풀이를 붙입니다. 임시 풀이는 교재와 맞춰 보고, 다음에 정식 풀이로 다듬습니다."
+    : Ask.db ? "궁금한 단어를 모아 둡니다. 클로드 코드에서 ‘궁금한 단어 채워 줘’라고 하면 풀이를 채웁니다."
+    : "이 화면에서는 궁금한 단어를 이 브라우저에만 모아 둡니다.");
+  const from = (w) => { const ls = Course.lessons.filter((L) => plain(L).includes(w)); return ls.length ? `<p class="from">나온 수업: ${ls.map((L) => `<a href="#${L.id}">${esc(L.title)}</a>`).join(", ")}</p>` : ""; };
+  const waitHTML = (a) => `<article class="gl wait"><h3>${esc(a.w)}</h3><p>${Ask.busy.has(a.w) ? "클로드가 풀이를 쓰는 중입니다…" : "아직 풀이가 없습니다."}</p><div class="gl-act">${Ask.sample && !Ask.busy.has(a.w) ? `<button class="linkbtn" data-fill="${esc(a.w)}">풀이 받기</button>` : ""}<button class="linkbtn" data-unask="${esc(a.w)}">빼기</button></div></article>`;
+  $("gloss-list").innerHTML = (wait.length ? `<h3 class="gl-sec">풀이를 기다리는 단어 ${wait.length}개</h3>${wait.map(waitHTML).join("")}` : "") +
+    `<h3 class="gl-sec">${q ? "찾은" : "모든"} 낱말 ${words.length}개</h3>` +
+    (words.map((w) => `<article class="gl${w === hit ? " hit" : ""}" data-w="${esc(w)}">${termHTML(all[w])}${from(w)}${all[w].auto ? `<div class="gl-act"><button class="linkbtn" data-unask="${esc(w)}">빼기</button></div>` : ""}</article>`).join("") ||
+     '<p class="empty">찾는 낱말이 없습니다. ‘궁금해요’를 누르면 궁금한 단어로 모읍니다.</p>');
+  const el = hit && [...$("gloss-list").querySelectorAll("[data-w]")].find((a) => a.dataset.w === hit);
+  if (el) $("gloss-list").scrollTop = el.offsetTop - 8;
+}
+function glossOpen(w) {
+  setDrawer(false); $("term-card").hidden = true;
+  if (!$("gloss").open) { $("gloss-q").value = ""; $("gloss").showModal(); }
+  glossRender(w);
+}
+function glossChanged() {
+  renderSidebar();
+  if (S.L) renderText(S.L.steps[S.step]);
+  if ($("gloss").open) glossRender();
+}
+async function askSave(it) {
+  if (Ask.db) return Ask.db.collection("asks").doc(hex(it.w)).set(it); // 목록은 onSnapshot 이 갱신
+  Ask.list = [...Ask.list.filter((x) => x.w !== it.w), it];
+  store.set("asks", JSON.stringify(Ask.list)); glossChanged();
+}
+async function askDrop(w) {
+  if (Ask.db) return Ask.db.collection("asks").doc(hex(w)).delete().catch(() => {});
+  Ask.list = Ask.list.filter((x) => x.w !== w); store.set("asks", JSON.stringify(Ask.list)); glossChanged();
+}
+async function askFill(w) { // 클로드에게 임시 풀이를 받는다. 실패하면 '풀이 받기'로 다시
+  const it = Ask.list.find((a) => a.w === w);
+  if (!it || !Ask.sample || Ask.busy.has(w)) return;
+  const L = Course.lessons.find((l) => l.id === it.lesson);
+  Ask.busy.add(w); glossChanged();
+  try {
+    const r = await Ask.sample.json(`AWS Certified Data Engineer – Associate(DEA-C01) 수험생이 공부하다 궁금해한 낱말을 풀이해 주세요.
+낱말: ${w}
+${L ? "나온 수업: " + L.title + "\n" : ""}${it.ctx ? "나온 문장: " + it.ctx + "\n" : ""}
+규칙:
+- 시험에서 쓰는 표준 용어의 뜻을 먼저, 위 문장에서 쓰인 뜻으로, 2~3문장의 쉬운 우리말로 씁니다. 비유는 쓰지 않습니다.
+- 공문서 개조식으로 끝맺습니다: 첫 문장은 '~하는 권리', '~하는 것'처럼 명사로, 나머지는 '~임', '~함', '~됨'으로 끝냅니다(마침표 없이 문장 사이만 '. ').
+- AWS 서비스 이름과 기능 이름은 공식 영어 표기를 그대로 씁니다. 근거는 확실할 때만 AWS 문서 이름을 적고, 확실하지 않으면 빈 문자열로 둡니다.
+JSON 하나로만 답하세요: {"def": "풀이", "law": "근거 또는 빈 문자열"}`, { modelTier: "default" });
+    if (r && typeof r.def === "string" && r.def.trim()) await askSave({ ...it, def: r.def.trim().slice(0, 600), law: String(r.law || "").slice(0, 120) });
+  } catch (e) {
+    if (e && e.code === "not_granted") Ask.sample = null;
+  }
+  Ask.busy.delete(w); glossChanged();
+}
+async function ask(w, ctx) {
+  w = String(w).replace(/\s+/g, " ").trim().slice(0, 30);
+  if (!w) return;
+  if (allTerms()[w] || Ask.list.some((a) => a.w === w)) return glossOpen(w);
+  const it = { w, ctx: String(ctx || "").replace(/\s+/g, " ").trim().slice(0, 300), lesson: S.L ? S.L.id : "", at: Date.now(), def: "", law: "" };
+  if (Ask.db) Ask.list = [...Ask.list, it]; // 저장이 확인되기 전에도 목록에 보이게
+  await askSave(it).catch(() => {});
+  glossOpen(w);
+  askFill(w);
+}
+async function glossInit() {
+  try { Ask.list = JSON.parse(store.get("asks") || "[]"); } catch (e) {}
+  glossChanged();
+  if (!window.claude || !window.claude.use) return;
+  const [db, sample] = await Promise.all([claude.use("db"), claude.use("sample")]);
+  Ask.sample = sample;
+  if (db) {
+    Ask.db = db; Ask.list = [];
+    const t = setTimeout(() => { Ask.slow = true; glossChanged(); }, 10000);
+    db.collection("asks").onSnapshot((s) => {
+      if (!s.metadata.fromCache) { clearTimeout(t); Ask.slow = false; }
+      Ask.list = s.docs.map((d) => d.data()); glossChanged();
+    }, () => { clearTimeout(t); Ask.slow = true; glossChanged(); });
+  }
+  glossChanged();
+}
+function selectionAsk() { // 설명 글에서 낱말을 끌어 고르면 '궁금해요' 버튼을 그 위에 띄운다
+  const s = getSelection(), w = String(s).replace(/\s+/g, " ").trim(), pop = $("ask-pop");
+  const n = s.rangeCount ? s.anchorNode : null, el = n && (n.nodeType === 1 ? n : n.parentElement);
+  if (!w || w.length > 20 || !el || !el.closest("#body, #callout-text, #panel-body")) { pop.hidden = true; return; }
+  Ask.pick = { w, ctx: (el.closest("p, td, li, .callout") || el).textContent };
+  pop.textContent = `‘${w}’ 궁금해요`; pop.hidden = false;
+  const r = s.getRangeAt(0).getBoundingClientRect();
+  pop.style.left = clamp(r.left + r.width / 2 - pop.offsetWidth / 2, 8, innerWidth - pop.offsetWidth - 8) + "px";
+  const up = !matchMedia("(pointer: coarse)").matches && r.top > pop.offsetHeight + 16; // 손가락 화면은 휴대폰 자체 메뉴가 위에 뜨니 아래로
+  pop.style.top = (up ? r.top - pop.offsetHeight - 8 : r.bottom + 8) + "px";
+}
+
+Course.start = function () {
+  $("prev").onclick = () => go(S.step - 1);
+  $("next").onclick = advance;
+  $("menu").onclick = () => setDrawer(!document.body.classList.contains("drawer-open"));
+  $("backdrop").onclick = () => setDrawer(false);
+  $("ask-pop").onmousedown = (e) => e.preventDefault(); // 누르는 순간 고른 글이 풀리지 않게
+  $("ask-pop").onclick = () => { $("ask-pop").hidden = true; getSelection().removeAllRanges(); if (Ask.pick) ask(Ask.pick.w, Ask.pick.ctx); };
+  $("gloss-ask").onsubmit = (e) => { e.preventDefault(); const w = $("gloss-q").value; $("gloss-q").value = ""; ask(w, ""); };
+  $("gloss-q").oninput = () => glossRender();
+  let selT;
+  document.addEventListener("selectionchange", () => { clearTimeout(selT); selT = setTimeout(selectionAsk, 250); });
+  addEventListener("scroll", () => { $("term-card").hidden = true; }, true);
+  document.addEventListener("click", (e) => {
+    const term = e.target.closest(".term");
+    if (term) return termCard(term);
+    if (!e.target.closest("#term-card")) $("term-card").hidden = true;
+    const g = e.target.closest("[data-gloss]"), un = e.target.closest("[data-unask]"), fill = e.target.closest("[data-fill]");
+    if (g) return glossOpen(g.dataset.gloss);
+    if (un) return askDrop(un.dataset.unask);
+    if (fill) return askFill(fill.dataset.fill);
+    if (e.target === $("gloss") || e.target.closest("#gloss a[href^='#']")) return $("gloss").close(); // 바깥(어두운 곳)이나 수업 이름을 누르면 닫는다
+    const fold = e.target.closest("[data-fold]");
+    if (fold) { const k = fold.dataset.fold; S.closed.has(k) ? S.closed.delete(k) : S.closed.add(k); return renderSidebar(); }
+    const info = e.target.closest("[data-info]");
+    if (info && S.L) return showInfo(info, e.clientX, e.clientY);
+    $("info").hidden = true;
+    const b = e.target.closest("button");
+    if (!b || !S.L) return;
+    if (b.dataset.go != null) { if (b.closest("#sidebar")) setDrawer(false); go(+b.dataset.go); }
+    else if (b.dataset.pick != null) { S.pick = +b.dataset.pick; renderLesson(); }
+    else if (b.dataset.ox != null) { S.ox = b.dataset.ox === "1"; renderLesson(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!S.L || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest("input, dialog"))) return;
+    const info = e.target.closest && e.target.closest("[data-info]");
+    if (info && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const r = info.getBoundingClientRect(); return showInfo(info, r.left + r.width / 2, r.top + r.height / 2); }
+    if (e.key === "Escape") { $("info").hidden = true; $("term-card").hidden = true; $("ask-pop").hidden = true; setDrawer(false); }
+    else if (e.key === "ArrowRight") advance();
+    else if (e.key === "ArrowLeft") go(S.step - 1);
+  });
+  addEventListener("hashchange", route);
+  let rsT; // 화면을 돌리거나 크기가 바뀌어 이름표 배율이 달라질 때만 다시 그린다
+  addEventListener("resize", () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.L && (tagScale($("scene").clientWidth) !== TS || narrow() !== S.narrow)) renderLesson(); }, 200); });
+  route();
+  glossInit();
+};
+
+</script>
