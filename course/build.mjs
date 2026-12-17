@@ -39,6 +39,7 @@ if (E) {
   (function walk(n) { for (const c of n.children || []) { if (c.id) { unitIds.add(c.id); if (c.plan) plans[c.id] = c.plan; } walk(c); } })(Course.tree);
   const ids = new Set(), slots = new Set();
   const T = new Set(["ground", "flat", "line", "slab", "box", "house", "vol", "doc", "factory", "gate", "person", "link", "runner", "tag"]);
+  const KINDS = new Set(["db", "warehouse", "bucket", "stream", "queue", "compute", "query", "monitor", "flow", "catalog", "lock", "net", "device", "server"]);
   const num = (v) => typeof v === "number" && isFinite(v);
   const xy = (a, n) => Array.isArray(a) && a.length === n && a.every(num);
   function checkScene(where, ents) {
@@ -54,6 +55,7 @@ if (E) {
         if ((e.z || 0) + (e.h || 0) > 4.2) warns.push(`${w}: 너무 높음 (${(e.z || 0) + e.h})`);
       }
       if (e.t === "gate" && !(xy(e.from, 2) && xy(e.to, 2))) errors.push(`${w}: from·to 는 [x,y]`);
+      if (e.kind && ["box", "house", "factory"].includes(e.t) && !KINDS.has(e.kind)) errors.push(`${w}: kind 는 ${[...KINDS].join("·")}`);
       if (e.t === "person" && !(num(e.x) && num(e.y))) errors.push(`${w}: x·y 없음`);
       if (e.t === "line" && !(xy(e.from, 3) && xy(e.to, 3))) errors.push(`${w}: from·to 는 [x,y,z]`);
       if (e.t === "link") { if (!(xy(e.from, 3) && xy(e.to, 3))) errors.push(`${w}: from·to 는 [x,y,z]`); if (e.kind && !["own", "claim", "ask"].includes(e.kind)) errors.push(`${w}: kind 는 own·claim·ask`); }

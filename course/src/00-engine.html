@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap">
 <style>
-/* 감정평가사 1차 기초 코스(estate-appraiser/course)의 엔진과 모양을 그대로 가져와 AWS DEA-C01 에 맞췄다.
+/* 감정평가사 1차 기초 코스(estate-appraiser/course)의 엔진을 가져와 AWS DEA-C01 에 맞췄다. 그림은 데이터 서비스 모양(원통·통·톱니·차선 등)과 격자 바닥으로 바꿨다.
    배치: 넓은 화면은 한 화면 앱 — 왼쪽 목차 · 가운데 입체 그림과 단계 막대 · 오른쪽 설명과 표.
    좁은 화면은 그림 → 설명 순으로 쌓고, 목차는 메뉴 버튼으로 여는 서랍.
    모양은 공문서: 흰 종이 · 검은 글자 · 굵은 고딕 제목 · 명조 본문 · 검은 실선 표 · ※ 상자 · 1.→가. 번호.
@@ -20,8 +20,8 @@
   --bg: #ffffff; --surface: #ffffff; --ink: #111111; --muted: #555555; --line: #cfcfcf; --rule: #111111;
   --accent: #1f3b63; --on-accent: #ffffff; --good: #2c7a4b; --warn: #b3261e;
   --tip-bg: #f4f4f4; --insight-bg: #f4f4f4; --warn-bg: #fdf0ef; --good-bg: #edf6f0; --scrim: rgb(0 0 0 / .4);
-  --m-ground: #e4e9df; --m-road: #b7beb3; --m-lane: #f4f6f1; --m-lot: #d9e0d3; --m-house: #f3f4ef; --m-roof: #c4cfd8;
-  --m-subject: #f0d57a; --m-case: #ffffff; --m-far: #e3dcee; --m-civic: #dfe7ee; --edge: #8d978b; --shade: #000000;
+  --m-ground: #eef2f6; --m-grid: #dde4ec; --m-road: #dae3ee; --m-lane: #6f86a6; --m-lot: #dce7f2; --m-lake: #cfe1f3; --m-house: #f8f9fb; --m-roof: #2d3c52;
+  --m-subject: #f0d57a; --m-case: #ffffff; --m-far: #e3dcee; --m-civic: #dde6f0; --edge: #8b97a8; --shade: #000000;
   --display: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; /* 제목: 굵은 고딕 */
   --serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", serif; /* 본문: 명조 */
   --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
@@ -137,15 +137,18 @@ svg text { font-family: var(--body); }
 .f { stroke: var(--edge); stroke-width: .6; stroke-linejoin: round; }
 .sl, .sr { fill: var(--shade); stroke: none; pointer-events: none; }
 .sl { fill-opacity: .08; } .sr { fill-opacity: .2; }
-.m-ground .f { fill: var(--m-ground); } .road { fill: var(--m-road); } .lane { stroke: var(--m-lane); stroke-width: 1.4; stroke-dasharray: 7 6; fill: none; }
+.m-ground .f { fill: var(--m-ground); } .grid { stroke: var(--m-grid); stroke-width: .8; fill: none; pointer-events: none; }
+.road { fill: var(--m-road); stroke: #b3c2d5; stroke-width: 1; } .lane { stroke: var(--m-lane); stroke-width: 1.8; stroke-dasharray: .1 7; stroke-linecap: round; fill: none; }
 .link-dash { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 5; fill: none; }
-.m-lot .f { fill: var(--m-lot); } .m-house .f { fill: var(--m-house); } .m-house .tp { fill: var(--m-roof); }
+.m-lot .f { fill: var(--m-lot); stroke: #9fb3cb; } .m-lake .f { fill: var(--m-lake); stroke: var(--accent); stroke-width: .8; } .m-house .f { fill: var(--m-house); }
 .m-civic .f { fill: var(--m-civic); stroke: var(--accent); }
 .m-subject .f { fill: var(--m-subject); stroke: var(--accent); stroke-width: 1.2; }
 .m-case .f { fill: var(--m-case); stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .m-far .f { fill: var(--m-far); }
 .m-doc .f { fill: var(--surface); stroke: var(--ink); stroke-width: .8; }
-.m-gate .f { fill: var(--accent); stroke: none; } .m-gate.warn .f { fill: var(--warn); }
+/* 관문(gate): 반투명 판 + 기둥·윗변 + 스캔 줄 */
+.m-gate .pn { fill: var(--accent); fill-opacity: .14; stroke: none; } .m-gate .pe { stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.m-gate .ps { stroke: var(--accent); stroke-width: 1; stroke-opacity: .45; fill: none; } .m-gate.warn .pn { fill: var(--warn); } .m-gate.warn .pe, .m-gate.warn .ps { stroke: var(--warn); }
 .m-token .f { fill: var(--accent); stroke: var(--on-accent); stroke-width: .5; }
 .m-vol .f, .m-la .f { fill: var(--accent); fill-opacity: .16; stroke: var(--accent); stroke-width: 1; }
 .m-lb .f { fill: var(--good); fill-opacity: .16; stroke: var(--good); stroke-width: 1; }
@@ -154,6 +157,11 @@ svg text { font-family: var(--body); }
 .p-a .f { fill: var(--accent); stroke: none; } .p-b .f { fill: var(--warn); stroke: none; } .p-c .f { fill: var(--good); stroke: none; }
 .p-ink .f { fill: var(--ink); stroke: none; } .p-muted .f { fill: var(--muted); stroke: none; }
 .p-a .tp, .p-b .tp, .p-c .tp, .p-ink .tp, .p-muted .tp { fill-opacity: .75; }
+/* 서비스 모양의 무늬: 톱니·돋보기·흐름도·방패(gl 면, gl-h 구멍, gl-l 선) · 기기 화면 · 원통 띠 · 버킷 속 · 모니터 막대 */
+.gl { fill: var(--accent); stroke: none; } .gl-h { fill: var(--m-civic); stroke: none; } .gl-l { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gl-thick { stroke-width: 3.2; } .gl-thin { stroke-width: 1.1; stroke-opacity: .7; } .gl-scr { fill: var(--m-roof); stroke: none; } .gl-glare { fill: #9db9dc; fill-opacity: .5; stroke: none; }
+.band { fill: none; stroke: var(--accent); stroke-opacity: .55; stroke-width: .9; } .cy-in { fill: var(--accent); fill-opacity: .3; stroke: var(--accent); stroke-width: .8; }
+.m-bar .f { fill: var(--accent); stroke: var(--accent); stroke-width: .4; }
 .region { fill: var(--good); fill-opacity: .06; stroke: var(--good); stroke-width: 2; stroke-dasharray: 9 6; }
 /* DEA 바닥 면: 스트림 칸(샤드·파티션) · 넘친 칸 · 고른 칸 · 계정·VPC 같은 울타리 */
 .stream { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-width: 1; }
@@ -362,13 +370,15 @@ dialog.gloss::backdrop { background: rgb(16 22 27 / .45); }
  * 엔진은 그 데이터로 입체 그림(아이소메트릭 SVG)·단계·표·문제·목차를 그린다.
  *
  * 장면(scene)은 그릴 것들의 배열이다. 한 줄 = 하나. t 로 종류를 고른다.
- *   ground  {x,y,w,d}                     바닥판
- *   flat    {x,y,w,d,cls}                 바닥에 붙은 면 (cls: road · region · stream · hot · cool · fence)
+ *   ground  {x,y,w,d}                     바닥판 (1칸 격자)
+ *   flat    {x,y,w,d,cls}                 바닥에 붙은 면 (cls: road 데이터 길 · region · stream · hot · cool · fence 계정·VPC 경계)
  *   line    {from:[x,y,z],to,cls}         바닥 선 (cls: lane · link-dash)
- *   slab    {x,y,w,d,h?,z?,mat}           낮은 판 (mat: m-subject 노랑 · m-case 흰 점선 · m-lot · m-far)
- *   box     {x,y,w,d,h,z?,mat}            상자 (mat: m-civic 서비스 · m-house · m-subject · m-la/lb/lc 반투명 · m-doc · m-vol) / house · vol · doc 은 재질이 정해진 상자
- *   factory {x,y,w,d,h}                   톱니 지붕 공장 (변환 엔진)
- *   gate    {from:[x,y],to:[x,y],warn?}   길을 가로지르는 문 (검사·권한·한도)
+ *   slab    {x,y,w,d,h?,z?,mat}           낮은 판 (mat: m-subject 노랑 · m-case 흰 점선 · m-lot 저장 영역 · m-lake 데이터 레이크 · m-far)
+ *   box     {x,y,w,d,h,z?,mat,kind?}      서비스 상자 (mat: m-civic 서비스 · m-house · m-subject · m-la/lb/lc 반투명 · m-doc · m-vol) / house · vol · doc 은 재질이 정해진 상자
+ *           kind 로 모양을 바꾼다: db 원통 · warehouse 디스크 더미 · bucket S3 통 · queue 메시지 줄 · catalog 카드 묶음 · server 슬롯
+ *           · 윗면 무늬 compute 톱니 · stream 차선 · query 돋보기 · monitor 막대 · flow 흐름도 · lock 방패 · net 양방향 화살표 · device 화면
+ *   factory {x,y,w,d,h}                   컴퓨트(= box kind compute, 옛 수업 호환) / house 는 기기(= kind device)
+ *   gate    {from:[x,y],to:[x,y],warn?}   길을 가로지르는 관문: 반투명 판 (검사·권한·한도)
  *   person  {x,y,mat,label?,tone?}        사람, 머리 높이 1.45 (mat: p-a 파랑 · p-b 주황 · p-c 초록 · p-ink · p-muted)
  *   link    {from:[x,y,z],to,kind,label?,flow?,lift?}  공중 화살표 (kind: own 데이터 흐름 · claim 실패·위험 · ask 실행 지시)
  *   runner  {route,kind:'packet'|'column'|'person',gates:[{at,f?,label?}],base,stop,...}  길을 따라 달리는 것 하나
@@ -422,20 +432,124 @@ function box(x, y, w, d, h, mat, z = 0) {
   return `<g class="${mat}">${face(L, "f")}${face(L, "sl")}${face(R, "f")}${face(R, "sr")}${face(T, "f tp")}</g>`;
 }
 const flat = (x, y, w, d, c) => face([P(x, y), P(x + w, y), P(x + w, y + d), P(x, y + d)], c);
-function factory(x, y, w, d, h, mat = "m-house") {
-  let s = box(x, y, w, d, h, mat);
-  const k = w / 3, r = 0.45;
-  for (let i = 0; i < 3; i++) {
-    const a = x + i * k, b = a + k, side = [P(b, y, h), P(b, y + d, h), P(b, y + d, h + r), P(b, y, h + r)], tri = [P(a, y + d, h), P(b, y + d, h), P(b, y + d, h + r)];
-    s += `<g class="${mat}">${face([P(a, y, h), P(b, y, h + r), P(b, y + d, h + r), P(a, y + d, h)], "f tp")}${face(side, "f")}${face(side, "sr")}${face(tri, "f")}${face(tri, "sl")}</g>`;
+function gate([x0, y0], [x1, y1], warn) { // 길을 가로지르는 관문: 반투명 판 + 기둥·윗변 + 스캔 줄 세 개
+  const h = 1.05, a = P(x0, y0, 0), b = P(x1, y1, 0), c = P(x1, y1, h), d = P(x0, y0, h);
+  const scan = [0.3, 0.55, 0.8].map((k) => `<path class="ps" d="M${pts([P(x0, y0, h * k), P(x1, y1, h * k)])}"/>`).join("");
+  return `<g class="m-gate${warn ? " warn" : ""}"><polygon class="pn" points="${pts([a, b, c, d])}"/>${scan}<path class="pe" d="M${pts([a, d, c, b])}"/></g>`;
+}
+
+// ── 서비스 모양: 상자에 kind 를 주면 원통·통·메시지 줄·카드 묶음으로 그리거나, 윗면에 무늬를 얹는다 ─────────
+const KINDS = ["db", "warehouse", "bucket", "stream", "queue", "compute", "query", "monitor", "flow", "catalog", "lock", "net", "device", "server"];
+const ell = (q) => [q * 1.2247 * U, q * 0.7071 * U]; // 바닥의 원(반지름 q)이 화면에서 그리는 타원의 가로·세로 반지름
+const onTop = (a, z, c) => `<polygon class="${c}" points="${pts(a.map(([x, y]) => P(x, y, z)))}"/>`;
+const lineTop = (a, z, c = "gl-l") => `<path class="${c}" d="M${pts(a.map(([x, y]) => P(x, y, z)))}"/>`;
+const ringXY = (cx, cy, r, n = 20) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(i * 2 * Math.PI / n), cy + r * Math.sin(i * 2 * Math.PI / n)]);
+// 윗면 무늬는 화면 기준 좌표(a 오른쪽, b 아래)로 그려 바닥 좌표로 바꾼다 — 그래야 비스듬한 윗면에서도 무늬가 바로 서 보인다
+const loc = (cx, cy, k) => ([a, b]) => [cx + 0.7071 * k * (a + b), cy + 0.7071 * k * (b - a)];
+
+function cyl(x, y, w, d, h, mat, z = 0, o = {}) { // 바닥 (x,y,w,d) 안의 원기둥. o.taper 아래 반지름 배율(통) · o.bands 가로 띠 수 · o.open 위가 열림
+  const q = Math.min(w, d) / 2 * 0.96, qb = q * (o.taper || 1), cx = x + w / 2, cy = y + d / 2;
+  const [bx, by] = P(cx, cy, z), [tx, ty] = P(cx, cy, z + h), [rxb, ryb] = ell(qb), [rxt, ryt] = ell(q), n = r1;
+  let s = `<path class="f" d="M${n(bx - rxb)} ${n(by)}A${n(rxb)} ${n(ryb)} 0 0 0 ${n(bx + rxb)} ${n(by)}L${n(tx + rxt)} ${n(ty)}A${n(rxt)} ${n(ryt)} 0 0 1 ${n(tx - rxt)} ${n(ty)}Z"/>`;
+  s += `<path class="sr" d="M${n(bx)} ${n(by + ryb)}A${n(rxb)} ${n(ryb)} 0 0 0 ${n(bx + rxb)} ${n(by)}L${n(tx + rxt)} ${n(ty)}A${n(rxt)} ${n(ryt)} 0 0 1 ${n(tx)} ${n(ty + ryt)}Z"/>`;
+  for (let i = 1; i <= (o.bands || 0); i++) {
+    const k = i / (o.bands + 1), [rx, ry] = ell(qb + (q - qb) * k), [mx, my] = P(cx, cy, z + h * k);
+    s += `<path class="band" d="M${n(mx - rx)} ${n(my)}A${n(rx)} ${n(ry)} 0 0 0 ${n(mx + rx)} ${n(my)}"/>`;
+  }
+  s += `<ellipse class="f tp" cx="${n(tx)}" cy="${n(ty)}" rx="${n(rxt)}" ry="${n(ryt)}"/>`;
+  if (o.open) { const [ix, iy] = ell(q * 0.78); s += `<ellipse class="cy-in" cx="${n(tx)}" cy="${n(ty + ryt * 0.1)}" rx="${n(ix)}" ry="${n(iy)}"/>`; }
+  return `<g class="${mat}">${s}</g>`;
+}
+function disks(x, y, w, d, h, mat, z, n = 3) { // 디스크 더미(웨어하우스): 낮은 원기둥을 틈을 두고 쌓음
+  const g = Math.min(0.12, h * 0.07), hh = (h - g * (n - 1)) / n;
+  let s = "";
+  for (let i = 0; i < n; i++) s += cyl(x, y, w, d, hh, mat, z + i * (hh + g));
+  return s;
+}
+function msgs(x, y, w, d, h, mat, z, n = 4) { // 메시지 줄(큐): 긴 쪽으로 작은 상자를 틈을 두고 늘어놓음 (뒤 → 앞 순서로 그림)
+  const alongX = w >= d, L = alongX ? w : d, g = Math.min(0.12, L * 0.05), k = (L - g * (n - 1)) / n;
+  let s = "";
+  for (let i = 0; i < n; i++) s += alongX ? box(x + i * (k + g), y, k, d, h, mat, z) : box(x, y + i * (k + g), w, k, h, mat, z);
+  return s;
+}
+function cards(x, y, w, d, h, mat, z) { // 카드 묶음(카탈로그): 얇은 판 세 장을 어긋나게 쌓고 맨 위 판에 글줄 무늬
+  const ox = w * 0.07, oy = d * 0.07, cw = w - 2 * ox, cd = d - 2 * oy, hh = h / 3;
+  let s = "";
+  for (let i = 0; i < 3; i++) s += box(x + i * ox, y + (2 - i) * oy, cw, cd, hh * 0.82, mat, z + i * hh);
+  const tx = x + 2 * ox, top = z + 2 * hh + hh * 0.82, L = loc(tx + cw / 2, y + cd / 2, Math.min(cw, cd) * 0.28);
+  return s + [[-0.55, -1.1, 1.1], [0, -1.1, 0.7], [0.55, -1.1, 0.9]].map(([b, a0, a1]) => lineTop([L([a0, b]), L([a1, b])], top, "gl-l gl-thin")).join("");
+}
+function slots(x, y, w, d, h, z) { // 서버: 앞쪽 두 옆면에 가로 슬롯과 불빛
+  let s = "";
+  for (const k of [0.3, 0.55, 0.8]) {
+    const zz = z + h * k;
+    s += `<path class="gl-l gl-thin" d="M${pts([P(x + w * 0.12, y + d, zz), P(x + w * 0.72, y + d, zz)])}"/>`;
+    s += `<path class="gl-l" d="M${pts([P(x + w * 0.8, y + d, zz), P(x + w * 0.86, y + d, zz)])}"/>`;
   }
   return s;
 }
-function gate([x0, y0], [x1, y1], warn) {
-  const p = 0.12, h = 1.05, m = "m-gate" + (warn ? " warn" : "");
-  return box(x0, y0, p, p, h, m) + box(x1 - (x1 > x0 ? p : 0), y1 - (y1 > y0 ? p : 0), p, p, h, m) +
-    box(Math.min(x0, x1), Math.min(y0, y1), Math.max(Math.abs(x1 - x0), p), Math.max(Math.abs(y1 - y0), p), 0.14, m, h);
+const GLYPH = {
+  compute(x, y, w, d, z) { // 톱니바퀴
+    const cx = x + w / 2, cy = y + d / 2, r = Math.min(w, d) * 0.3, n = 8, st = 2 * Math.PI / n, p = [];
+    for (let i = 0; i < n; i++) for (const [f, rr] of [[-0.3, 0.72], [-0.14, 1], [0.14, 1], [0.3, 0.72]]) p.push([cx + r * rr * Math.cos((i + f) * st), cy + r * rr * Math.sin((i + f) * st)]);
+    return onTop(p, z, "gl") + onTop(ringXY(cx, cy, r * 0.32, 14), z, "gl-h");
+  },
+  stream(x, y, w, d, z) { // 차선 세 줄 + 끝 화살촉 (긴 쪽 방향)
+    const alongX = w >= d;
+    return [0.25, 0.5, 0.75].map((k) => {
+      const A = alongX ? [x + w * 0.12, y + d * k] : [x + w * k, y + d * 0.12], B = alongX ? [x + w * 0.86, y + d * k] : [x + w * k, y + d * 0.86];
+      const a = Math.min(w, d) * 0.08, head = alongX ? [[B[0] - a * 1.5, B[1] - a], B, [B[0] - a * 1.5, B[1] + a]] : [[B[0] - a, B[1] - a * 1.5], B, [B[0] + a, B[1] - a * 1.5]];
+      return lineTop([A, B], z) + lineTop(head, z);
+    }).join("");
+  },
+  query(x, y, w, d, z) { // 돋보기
+    const k = Math.min(w, d) * 0.26, L = loc(x + w / 2, y + d / 2, k), c = L([-0.35, -0.3]), r = k * 0.62;
+    return `<polygon class="gl-l" points="${pts(ringXY(c[0], c[1], r, 20).map(([a, b]) => P(a, b, z)))}"/>` + lineTop([L([0.25, 0.3]), L([1.15, 1.05])], z, "gl-l gl-thick");
+  },
+  monitor(x, y, w, d, z) { // 막대 그래프: 윗면에 선 작은 기둥 셋
+    const k = Math.min(w, d) * 0.22, L = loc(x + w / 2, y + d / 2, k), b = Math.min(w, d) * 0.15;
+    return [[-1.15, 0.3], [0, 0.55], [1.15, 0.4]].map(([a, hh]) => { const [px, py] = L([a, 0.2]); return box(px - b / 2, py - b / 2, b, b, hh, "m-bar", z); }).join("");
+  },
+  flow(x, y, w, d, z) { // 흐름도: 네모 셋을 선으로 이음
+    const k = Math.min(w, d) * 0.24, L = loc(x + w / 2, y + d / 2, k), A = [-1.05, -0.75], B = [1.05, -0.75], C = [0, 0.95], s2 = 0.36;
+    const sq = ([a, b]) => onTop([[a - s2, b - s2], [a + s2, b - s2], [a + s2, b + s2], [a - s2, b + s2]].map(L), z, "gl");
+    return lineTop([L(A), L(B)], z) + lineTop([L(B), L(C)], z) + sq(A) + sq(B) + sq(C);
+  },
+  lock(x, y, w, d, z) { // 방패 + 열쇠 구멍
+    const k = Math.min(w, d) * 0.3, cx = x + w / 2, cy = y + d / 2, L = loc(cx, cy, k);
+    const sh = [[0, -1.05], [0.85, -0.7], [0.72, 0.35], [0, 1.05], [-0.72, 0.35], [-0.85, -0.7]].map(L), [hx, hy] = L([0, -0.15]);
+    return onTop(sh, z, "gl") + onTop(ringXY(hx, hy, k * 0.24, 12), z, "gl-h");
+  },
+  net(x, y, w, d, z) { // 양방향 화살표 (엔드포인트·NAT·게이트웨이)
+    const L = loc(x + w / 2, y + d / 2, Math.min(w, d) * 0.28);
+    return lineTop([L([-1.2, -0.45]), L([1.2, -0.45])], z) + lineTop([L([0.75, -0.85]), L([1.2, -0.45]), L([0.75, -0.05])], z)
+      + lineTop([L([1.2, 0.45]), L([-1.2, 0.45])], z) + lineTop([L([-0.75, 0.05]), L([-1.2, 0.45]), L([-0.75, 0.85])], z);
+  },
+  device(x, y, w, d, z) { // 화면 (앱·기기)
+    const scr = [[x + w * 0.14, y + d * 0.14], [x + w * 0.86, y + d * 0.14], [x + w * 0.86, y + d * 0.86], [x + w * 0.14, y + d * 0.86]];
+    return onTop(scr, z, "gl-scr") + onTop([[x + w * 0.2, y + d * 0.2], [x + w * 0.5, y + d * 0.2], [x + w * 0.2, y + d * 0.5]], z, "gl-glare");
+  },
+};
+const MAT = { house: "m-house", vol: "m-vol", doc: "m-doc" };
+function node(e) { // 상자 하나를 kind 에 맞는 모양으로. factory → compute(톱니), house → device(화면)
+  const { x, y, w, d, h } = e, z = e.z ?? 0, k = e.kind || { factory: "compute", house: "device" }[e.t] || "";
+  const mat = e.mat || (k === "catalog" ? "m-doc" : MAT[e.t]) || "m-civic";
+  switch (k) {
+    case "db": return cyl(x, y, w, d, h, mat, z, { bands: 2 });
+    case "warehouse": return disks(x, y, w, d, h, mat, z, 3);
+    case "bucket": return cyl(x, y, w, d, h, mat, z, { taper: 0.8, open: true });
+    case "queue": return msgs(x, y, w, d, h, mat, z, 4);
+    case "catalog": return cards(x, y, w, d, h, mat, z);
+    case "server": return box(x, y, w, d, h, mat, z) + slots(x, y, w, d, h, z);
+    default: return box(x, y, w, d, h, mat, z) + (GLYPH[k] ? GLYPH[k](x, y, w, d, z + h) : "");
+  }
 }
+const gridLines = (e) => { // 바닥 격자: 1칸마다 옅은 선
+  let d = "";
+  for (let i = 1; i < e.w; i++) d += `M${pts([P(e.x + i, e.y), P(e.x + i, e.y + e.d)])}`;
+  for (let j = 1; j < e.d; j++) d += `M${pts([P(e.x, e.y + j), P(e.x + e.w, e.y + j)])}`;
+  return `<path class="grid" d="${d}"/>`;
+};
 function person(x, y, mat) { // 원기둥 몸 + 둥근 머리
   const rx = 0.32 * 1.2247 * U, ry = 0.32 * 0.7071 * U, [bx, by] = P(x, y, 0.12), [tx, ty] = P(x, y, 1.1), [hx, hy] = P(x, y, 1.45);
   return `<g class="${mat}"><path class="f" d="M${r1(bx - rx)} ${r1(by)}A${r1(rx)} ${r1(ry)} 0 0 0 ${r1(bx + rx)} ${r1(by)}L${r1(tx + rx)} ${r1(ty)}A${r1(rx)} ${r1(ry)} 0 0 1 ${r1(tx - rx)} ${r1(ty)}Z"/><ellipse class="f tp" cx="${r1(tx)}" cy="${r1(ty)}" rx="${r1(rx)}" ry="${r1(ry)}"/><circle class="f" cx="${r1(hx)}" cy="${r1(hy)}" r="${r1(0.28 * U)}"/></g>`;
@@ -485,16 +599,14 @@ function drawScene(ents, fresh, alt) {
     if (e.info) { infos.push(e.info); a += ` data-info="${infos.length - 1}" tabindex="0" role="button" aria-label="설명 보기"`; }
     return `<g${a}>${inner}</g>`;
   };
-  const MAT = { house: "m-house", vol: "m-vol", doc: "m-doc" };
   for (const e of ents) {
     switch (e.t) {
-      case "ground": base += box(e.x, e.y, e.w, e.d, 0.25, "m-ground", -0.25); break;
+      case "ground": base += box(e.x, e.y, e.w, e.d, 0.25, "m-ground", -0.25) + gridLines(e); break;
       case "flat": flats += wrap(e, flat(e.x, e.y, e.w, e.d, e.cls)); break;
       case "line": flats += wrap(e, `<path class="${e.cls}" d="M${pts([P(...e.from), P(...e.to)])}"/>`); break;
       case "slab": flats += wrap(e, box(e.x, e.y, e.w, e.d, e.h ?? 0.12, e.mat, e.z ?? 0)); break;
-      case "box": case "house": case "vol": case "doc":
-        solids.push([e.x + e.w / 2 + e.y + e.d / 2, wrap(e, box(e.x, e.y, e.w, e.d, e.h, e.mat || MAT[e.t], e.z ?? 0))]); break;
-      case "factory": solids.push([e.x + e.w / 2 + e.y + e.d / 2, wrap(e, factory(e.x, e.y, e.w, e.d, e.h, e.mat))]); break;
+      case "box": case "house": case "vol": case "doc": case "factory":
+        solids.push([e.x + e.w / 2 + e.y + e.d / 2, wrap(e, node(e))]); break;
       case "gate": solids.push([(e.from[0] + e.to[0] + e.from[1] + e.to[1]) / 2, wrap(e, gate(e.from, e.to, e.warn))]); break;
       case "person":
         solids.push([e.x + e.y, wrap(e, person(e.x, e.y, e.mat || "p-ink"))]);
@@ -671,7 +783,7 @@ function renderLesson() {
   S.infos = out.infos;
   $("info").hidden = true;
   setupAnim(out.runner, out.flows);
-  $("legend").innerHTML = (L.legend || ["그림 속 건물·사람·문을 누르면 설명이 나옵니다"]).map((x) => `<span>${x}</span>`).join("");
+  $("legend").innerHTML = (L.legend || ["그림 속 서비스·사람·관문을 누르면 설명이 나옵니다"]).map((x) => `<span>${x}</span>`).join("");
 
   // 오른쪽 아래 칸: 계산 장부 · 단계별 표 · 없으면 숨김
   let panel = null, title = "";
@@ -712,17 +824,18 @@ function renderLesson() {
 }
 // ── 좁은 화면(그림이 위에 붙는 배치): 단계마다 그림 속 내용에 맞춰 화면을 당겨 크게 보인다 ─────────
 const narrow = () => getComputedStyle($("scene-box")).position === "sticky";
-function fitView(svg, runner) { // 배경(바닥 판·도로·동네 집·빈 필지)을 뺀 사람·건물·화살표·이름표, 달리는 것의 길을 모두 담는 영역
+function fitView(svg, runner) { // 배경(바닥 판·격자·데이터 길)을 뺀 서비스·사람·화살표·이름표, 달리는 것의 길을 모두 담는 영역
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
   svg.querySelectorAll("polygon, path, rect, text").forEach((el) => {
-    if (el.closest(".m-ground, .m-house, .m-lot, .bg, defs") || /road|lane/.test(el.getAttribute("class") || "")) return;
+    if (el.closest(".m-ground, .bg, defs") || /road|lane|grid/.test(el.getAttribute("class") || "")) return;
     const b = el.getBBox();
     if (b.width || b.height) add(b.x, b.y, b.x + b.width, b.y + b.height);
   });
   if (runner) for (const [x, y] of runner.route) { const [sx, sy] = P(x, y), ty = P(x, y, 4)[1]; add(sx - 10, ty - 20 * TS, sx + 140 * TS, sy); }
   if (!(x1 > x0)) return null;
-  x0 -= 12; y0 -= 12; x1 += 12; y1 += 12;
+  // 이름표는 그림 가로 범위 안으로 붙여 그리므로(tagBox), 담을 영역도 그 범위를 넘지 않게 한다 — 안 그러면 폰에서 오른쪽이 잘림
+  x0 = Math.max(x0 - 12, VB.x); x1 = Math.min(x1 + 12, VB.x + VB.w); y0 -= 12; y1 += 12;
   // 실제 그림 칸 비율로, 내용이 다 들어가는 가장 작은 화면. 당겨도 1.8배까지.
   // 원래(VB)보다 멀리는 가지 않되, 그림 칸이 납작해 위아래가 안 들어갈 때만 1.25배까지 물러난다(더 물러나면 이름표가 너무 작아짐)
   const c = svg.parentNode, ar = c.clientWidth / c.clientHeight || VB.w / VB.h, tall = (y1 - y0) * ar;

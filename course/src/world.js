@@ -9,7 +9,7 @@
  * 화면에 보이는 범위는 바닥판과 그 위 높이 4 정도까지. 높이 3 을 넘는 상자는 뒤를 가리니 아껴 쓴다.
  *
  * ── 데이터 지도(W.map) ──
- * 모든 수업이 같은 지도에서 시작한다: 가운데 길(y 5.6~6.8)을 따라 데이터가 원천 → 수집 → S3 → 변환 → 조회로 흐른다.
+ * 모든 수업이 같은 지도에서 시작한다: 가운데 데이터 길(y 5.6~6.8)을 따라 데이터가 원천 → 수집 → S3 → 변환 → 조회로 흐른다.
  *   원천 x 0.4~2.3 · 수집 x 3.2~5.0 · S3 레이크 x 5.8~9.8 · 변환 x 10.3~12.5 · 조회 x 12.9~15.0 (모두 길 뒤쪽, y 0.6~5.0)
  *   길 앞쪽(y 7.2~10.2): CloudWatch(x 1.0) · 오케스트레이션(x 6.6) · 카탈로그(x 9.2) · 분석가(x 14.0)
  * 수업의 첫 단계와 정리 단계는 W.map({ focus: [...] }) 로 "지금 배우는 칸"을 노랗게 보여 준다.
@@ -41,18 +41,39 @@ const W = (() => {
     { t: "line", from: [0, 6.2, 0], to: [GW, 6.2, 0], cls: "lane" },
   ];
 
-  /* 서비스 하나 = 상자 + 이름표.
-   * svc(id, x, y, w, d, h, 이름, { sub, mat, tone, info, dim, bg, factory, house, z, tag: false, at, side })
-   *   이름이 배열이면 여러 줄. sub 를 주면 둘째 줄. tone: accent(남색) · good(초록) · warn(빨강) · paper(흰색, 기본)
-   *   factory: 톱니 지붕(변환 엔진) · house: 낮은 건물(앱·사무실). mat 은 box·factory 에 쓴다 (기본 m-civic · m-house) */
+  /* 서비스 하나 = 모양 + 이름표.
+   * svc(id, x, y, w, d, h, 이름, { sub, kind, mat, tone, info, dim, bg, z, tag: false, at, side })
+   *   kind 모양: db 원통 · warehouse 디스크 더미 · bucket S3 통 · stream 차선 · queue 메시지 줄 · compute 톱니 · query 돋보기
+   *              · monitor 막대 · flow 흐름도 · catalog 카드 묶음 · lock 방패 · net 양방향 화살표 · device 화면 · server 슬롯
+   *   kind 를 안 주면 이름·sub 로 짐작한다(예: "Lambda" → compute, "S3" → bucket, "… 역할" → lock). 못 짐작하면 factory: true → compute,
+   *   house: true → device, 아니면 무늬 없는 서비스 상자. 모양은 모두 (x,y,w,d,h) 안에 들어가므로 자리를 다시 잡을 필요는 없다.
+   *   이름이 배열이면 여러 줄. sub 를 주면 둘째 줄. tone: accent(남색) · good(초록) · warn(빨강) · paper(흰색, 기본) */
+  const GUESS = [ // 위에서부터 처음 맞는 것. 역할·권한처럼 '무엇에 대한 보안'인 이름이 서비스 이름보다 먼저 걸리게 둔다
+    ["lock", /IAM|KMS|Secrets|Macie|GuardDuty|STS|Identity Center|IdP|Okta|SAML|SSO|Cognito|Lake Formation|Clean Rooms|권한|역할|프로파일|정책|암호|키 관리/],
+    ["net", /엔드포인트|Endpoint|NAT|게이트웨이|Gateway|VPC|PrivateLink|Direct Connect|Elastic IP/],
+    ["monitor", /CloudWatch|CloudTrail|Config\b|알람|모니터|지표|감사/],
+    ["catalog", /Catalog|카탈로그|DataZone|Unified Studio/],
+    ["flow", /Step Functions|MWAA|Airflow|오케스트레이션|워크플로|DAG/],
+    ["queue", /SQS|SNS|EventBridge|DLQ|대기열|큐\b|토픽/],
+    ["stream", /Kinesis|Firehose|MSK|Kafka|Flink|스트림|Stream/],
+    ["warehouse", /Redshift|웨어하우스/],
+    ["db", /RDS|Aurora|DynamoDB|DocumentDB|Neptune|Keyspaces|ElastiCache|MemoryDB|MySQL|PostgreSQL|Oracle|SQL Server|MongoDB|\bDB\b|데이터베이스/],
+    ["bucket", /\bS3\b|버킷|Glacier/],
+    ["query", /Athena|QuickSight|Quick\b|OpenSearch|대시보드|조회/],
+    ["compute", /Glue|EMR|Spark|Lambda|Batch|ECS|EKS|EC2|DMS|DataSync|AppFlow|DataBrew|SageMaker|변환|작업|Job/],
+    ["server", /온프레미스|On-prem|SaaS|Salesforce|Transfer Family|SFTP|FTP|NFS|SMB|서버|외부 API|\bAPI\b/],
+    ["device", /앱|IoT|기기|센서|모바일|웹|매장|POS|클라이언트|Snowball|Snow\b/],
+  ];
+  const guess = (text) => (GUESS.find(([, rx]) => rx.test(text)) || [])[0];
+  const LIFT = { monitor: 0.6 }; // 윗면 위로 솟는 무늬가 있으면 이름표를 그만큼 올림
   const svc = (id, x, y, w, d, h, name, o = {}) => {
-    const t = o.factory ? "factory" : o.house ? "house" : "box";
-    const ent = { t, id, x, y, w, d, h, info: o.info, dim: o.dim, bg: o.bg };
-    if (o.mat || t === "box") ent.mat = o.mat || "m-civic";
+    const kind = o.kind || guess([].concat(name, o.sub || []).join(" ")) || (o.factory ? "compute" : o.house ? "device" : undefined);
+    const ent = { t: "box", id, x, y, w, d, h, info: o.info, dim: o.dim, bg: o.bg, mat: o.mat || (kind === "device" ? "m-house" : kind === "catalog" ? "m-doc" : "m-civic") };
+    if (kind) ent.kind = kind;
     if (o.z) ent.z = o.z;
     const out = [ent];
     const lines = Array.isArray(name) ? name : o.sub ? [name, o.sub] : [name];
-    if (o.tag !== false) out.push({ t: "tag", id, at: o.at || [x + w / 2, y + d / 2, (o.z || 0) + h + (o.factory ? 0.45 : 0.05)], lines, tone: o.tone, info: o.info, dim: o.dim, side: o.side });
+    if (o.tag !== false) out.push({ t: "tag", id, at: o.at || [x + w / 2, y + d / 2, (o.z || 0) + h + (LIFT[kind] || 0.05)], lines, tone: o.tone, info: o.info, dim: o.dim, side: o.side });
     return out;
   };
   const person = (id, x, y, label, o = {}) => ({ t: "person", id, x, y, mat: o.mat || "p-ink", label: label && (Array.isArray(label) ? label : [label]), tone: o.tone, info: o.info, dim: o.dim });
@@ -63,16 +84,16 @@ const W = (() => {
 
   /* 데이터 지도의 자리들. 수업에서 W.SPOT.lake.x 처럼 좌표를 빌려 써도 된다 */
   const SPOT = {
-    db:     { x: 0.4, y: 0.9, w: 1.8, d: 1.7, h: 1.5, short: "운영 DB", name: "운영 DB", sub: "RDS · Aurora", info: "원천 ①: 주문·회원 같은 운영 데이터베이스. 변경분(CDC)을 DMS로 가져옴" },
-    app:    { x: 0.4, y: 3.3, w: 1.8, d: 1.5, h: 0.8, short: "앱 · IoT", name: "앱 · IoT", sub: "클릭·센서 이벤트", house: true, info: "원천 ②: 앱과 기기가 쉬지 않고 만드는 이벤트. 스트리밍으로 가져옴" },
-    ingest: { x: 3.2, y: 1.3, w: 1.8, d: 2.8, h: 1.0, short: "수집", name: "수집", sub: "Kinesis · DMS · AppFlow", info: "수집: 원천의 데이터를 AWS 안으로 가져오는 단계 (도메인 1 · Task 1.1)" },
+    db:     { x: 0.4, y: 0.9, w: 1.8, d: 1.7, h: 1.5, kind: "db", short: "운영 DB", name: "운영 DB", sub: "RDS · Aurora", info: "원천 ①: 주문·회원 같은 운영 데이터베이스. 변경분(CDC)을 DMS로 가져옴" },
+    app:    { x: 0.4, y: 3.3, w: 1.8, d: 1.5, h: 0.8, kind: "device", short: "앱 · IoT", name: "앱 · IoT", sub: "클릭·센서 이벤트", info: "원천 ②: 앱과 기기가 쉬지 않고 만드는 이벤트. 스트리밍으로 가져옴" },
+    ingest: { x: 3.2, y: 1.3, w: 1.8, d: 2.8, h: 1.0, kind: "stream", short: "수집", name: "수집", sub: "Kinesis · DMS · AppFlow", info: "수집: 원천의 데이터를 AWS 안으로 가져오는 단계 (도메인 1 · Task 1.1)" },
     lake:   { x: 5.8, y: 0.6, w: 4.0, d: 4.4, h: 0.14, short: "S3 레이크", name: "S3 데이터 레이크", sub: "Raw → 정제 → 집계", info: "저장: 모든 데이터가 모이는 S3. 원본을 그대로 두고 정제·집계 결과를 다시 쌓음 (도메인 2)" },
-    etl:    { x: 10.3, y: 1.0, w: 2.2, d: 2.4, h: 1.0, short: "변환", name: "변환", sub: "Glue · EMR", factory: true, info: "변환: Spark 같은 엔진으로 데이터를 정제·조인·집계하는 단계 (도메인 1 · Task 1.2)" },
-    dw:     { x: 13.0, y: 0.8, w: 1.9, d: 1.9, h: 2.1, short: "Redshift", name: "Redshift", sub: "데이터 웨어하우스", info: "조회 ①: 정기 대시보드와 반복 조인을 맡는 데이터 웨어하우스 (도메인 2·3)" },
-    query:  { x: 13.0, y: 3.3, w: 1.6, d: 1.3, h: 0.8, short: "Athena", name: "Athena", sub: "S3를 SQL로 바로", info: "조회 ②: S3의 파일을 서버 없이 SQL로 바로 조회. 읽은 양만큼 과금 (도메인 3)" },
-    watch:  { x: 1.0, y: 7.6, w: 1.7, d: 1.4, h: 1.0, short: "CloudWatch", name: "CloudWatch", sub: "로그 · 지표 · 알람", info: "운영: 모든 단계의 로그·지표를 모아 알람을 울림 (도메인 3 · Task 3.3)" },
-    orch:   { x: 6.6, y: 7.5, w: 1.3, d: 1.3, h: 2.5, short: "오케스트레이션", name: "오케스트레이션", sub: "Step Functions · MWAA", info: "오케스트레이션: 수집·변환 작업을 정해진 순서로 실행하고 실패를 처리 (도메인 1 · Task 1.3)" },
-    catalog:{ x: 9.2, y: 7.6, w: 1.8, d: 1.3, h: 0.55, short: "카탈로그", name: "Glue Data Catalog", sub: "테이블 · 스키마 목록", mat: "m-doc", info: "카탈로그: S3 파일이 어떤 테이블·컬럼인지 적은 목록. Athena·Redshift·EMR이 함께 씀 (도메인 2 · Task 2.2)" },
+    etl:    { x: 10.3, y: 1.0, w: 2.2, d: 2.4, h: 1.0, kind: "compute", short: "변환", name: "변환", sub: "Glue · EMR", info: "변환: Spark 같은 엔진으로 데이터를 정제·조인·집계하는 단계 (도메인 1 · Task 1.2)" },
+    dw:     { x: 13.0, y: 0.8, w: 1.9, d: 1.9, h: 2.1, kind: "warehouse", short: "Redshift", name: "Redshift", sub: "데이터 웨어하우스", info: "조회 ①: 정기 대시보드와 반복 조인을 맡는 데이터 웨어하우스 (도메인 2·3)" },
+    query:  { x: 13.0, y: 3.3, w: 1.6, d: 1.3, h: 0.8, kind: "query", short: "Athena", name: "Athena", sub: "S3를 SQL로 바로", info: "조회 ②: S3의 파일을 서버 없이 SQL로 바로 조회. 읽은 양만큼 과금 (도메인 3)" },
+    watch:  { x: 1.0, y: 7.6, w: 1.7, d: 1.4, h: 1.0, kind: "monitor", short: "CloudWatch", name: "CloudWatch", sub: "로그 · 지표 · 알람", info: "운영: 모든 단계의 로그·지표를 모아 알람을 울림 (도메인 3 · Task 3.3)" },
+    orch:   { x: 6.4, y: 7.4, w: 1.6, d: 1.5, h: 1.2, kind: "flow", short: "오케스트레이션", name: "오케스트레이션", sub: "Step Functions · MWAA", info: "오케스트레이션: 수집·변환 작업을 정해진 순서로 실행하고 실패를 처리 (도메인 1 · Task 1.3)" },
+    catalog:{ x: 9.2, y: 7.6, w: 1.8, d: 1.3, h: 0.55, kind: "catalog", short: "카탈로그", name: "Glue Data Catalog", sub: "테이블 · 스키마 목록", info: "카탈로그: S3 파일이 어떤 테이블·컬럼인지 적은 목록. Athena·Redshift·EMR이 함께 씀 (도메인 2 · Task 2.2)" },
   };
   const ANALYST = { x: 14.0, y: 8.6 };
 
@@ -84,12 +105,12 @@ const W = (() => {
     for (const k of keys) {
       const s = SPOT[k], on = focus.has(k), dim = dimOthers && !on;
       if (k === "lake") {
-        out.push({ t: "slab", id: "map-lake", x: s.x, y: s.y, w: s.w, d: s.d, h: s.h, mat: on || !focus.size ? "m-subject" : "m-lot", info: s.info, dim });
+        out.push({ t: "slab", id: "map-lake", x: s.x, y: s.y, w: s.w, d: s.d, h: s.h, mat: on ? "m-subject" : "m-lake", info: s.info, dim });
         if (o.tags !== false && (!dimOthers || on || o.allTags)) out.push(tag("map-lake", [s.x + s.w / 2, s.y + s.d / 2, 0.2], on ? [s.name, s.sub] : [s.short], { tone: on ? "accent" : "paper", info: s.info, dim }));
         continue;
       }
-      out.push(...svc("map-" + k, s.x, s.y, s.w, s.d, s.h, on ? [s.name, s.sub] : [s.short], { factory: s.factory, house: s.house, info: s.info, dim,
-        mat: on ? "m-subject" : s.mat, tone: on ? "accent" : "paper", tag: o.tags !== false && !!(!dimOthers || on || o.allTags) }));
+      out.push(...svc("map-" + k, s.x, s.y, s.w, s.d, s.h, on ? [s.name, s.sub] : [s.short], { kind: s.kind, info: s.info, dim,
+        mat: on ? "m-subject" : undefined, tone: on ? "accent" : "paper", tag: o.tags !== false && !!(!dimOthers || on || o.allTags) }));
     }
     if (!o.only || o.only.includes("analyst")) out.push(person("map-analyst", ANALYST.x, ANALYST.y, o.tags !== false && (!dimOthers || focus.has("analyst")) ? ["분석가"] : null,
       { mat: focus.has("analyst") ? "p-a" : "p-ink", dim: dimOthers && !focus.has("analyst"), info: "활용: 대시보드·분석·머신러닝으로 데이터를 쓰는 사람" }));
@@ -102,12 +123,12 @@ const W = (() => {
     "db-ingest": () => link("f-db", TOP("db"), TOP("ingest"), { flow: true, lift: 1.0 }),
     "app-ingest": () => link("f-app", TOP("app"), TOP("ingest"), { flow: true, lift: 1.0 }),
     "ingest-lake": () => link("f-in", TOP("ingest"), [6.8, 2.6, 0.2], { flow: true, lift: 1.0 }),
-    "lake-etl": () => link("f-etl", [8.8, 2.0, 0.2], TOP("etl", 0.5), { flow: true, lift: 1.0 }),
+    "lake-etl": () => link("f-etl", [8.8, 2.0, 0.2], TOP("etl"), { flow: true, lift: 1.0 }),
     "etl-lake": () => link("f-back", [10.6, 3.3, 0.9], [8.6, 4.0, 0.2], { lift: 0.8 }),
     "lake-dw": () => link("f-dw", [9.2, 1.2, 0.2], TOP("dw"), { flow: true, lift: 1.6 }),
     "lake-query": () => link("f-q", [9.4, 4.2, 0.2], TOP("query"), { flow: true, lift: 1.2 }),
     "orch-ingest": () => link("c-in", TOP("orch"), TOP("ingest"), { kind: "ask", lift: 0.8 }),
-    "orch-etl": () => link("c-etl", TOP("orch"), TOP("etl", 0.5), { kind: "ask", lift: 0.8 }),
+    "orch-etl": () => link("c-etl", TOP("orch"), TOP("etl"), { kind: "ask", lift: 0.8 }),
   };
   const mapFlows = (which) => (which || Object.keys(FLOWS)).map((k) => FLOWS[k]());
 
