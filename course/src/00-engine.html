@@ -573,8 +573,9 @@ function tagSVG(lines, tone, sx, sy, b) {
   return `<g class="tag t-${tone || "paper"}"><path class="stem" d="M${r1(sx)} ${r1(sy)}L${r1(ex)} ${r1(ey)}"/><rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" rx="${5 * TS}"/>${lines.map((l, i) =>
     `<text x="${r1(b.x + b.w / 2)}" y="${r1(b.y + (4.5 + 17 * (i + 0.8)) * TS)}" text-anchor="middle"${i ? ' class="sub"' : ""}${TS > 1 ? ` style="font-size:${r1(12.5 * TS)}px"` : ""}>${l}</text>`).join("")}</g>`;
 }
+let TAGBOXES = []; // 이번 장면에 놓인 고정 이름표 자리 (달리는 것이 멈출 때 피해 갈 곳)
 function placeTags(list, wrap) {
-  const placed = [];
+  const placed = TAGBOXES = [];
   return list.map((e) => {
     const [sx, sy] = P(...e.at), b = tagBox(sx, sy, e.lines);
     if (e.side === "right") { b.x = clamp(sx + 14, VB.x + 4, VB.x + VB.w - b.w - 4); b.y = sy - b.h / 2; }
@@ -625,7 +626,7 @@ function drawScene(ents, fresh, alt) {
   }
   solids.sort((a, b) => a[0] - b[0]);
   const defs = `<defs>${["own", "claim", "ask"].map((k) => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-${k}"/></marker>`).join("")}</defs>`;
-  const svg = `<svg viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" role="img" aria-label="${alt || ""}">${defs}${base}${flats}${solids.map((s) => s[1]).join("")}${links}<g id="dynbox"></g>${placeTags(tags, wrap)}<g id="dyntag"></g></svg>`;
+  const svg = `<svg viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" role="img" aria-label="${alt || ""}">${defs}${base}${flats}${solids.map((s) => s[1]).join("")}${links}<g id="dynbox"></g><g id="dyntag"></g>${placeTags(tags, wrap)}<g id="dyntop"></g></svg>`; // 달리는 것의 이름표: 가는 동안은 고정 이름표 밑(dyntag), 멈추면 결론이라 맨 위(dyntop)
   return { svg, infos, runner, flows };
 }
 
@@ -656,13 +657,60 @@ function setupAnim(runner, flows) {
     const gates = (runner.gates || []).map((g) => ({ ...g, d: distOf(r, g.at) }));
     const stop = { still: 0, end: total, before: gates.length ? Math.max(0, gates[0].d - 0.7) : 0 }[runner.stop] ?? (gates.length ? gates[gates.length - 1].d + 0.8 : 0);
     run = { ...runner, gates, stop, total };
+    if (run.tag !== false && stop <= (run.hideAfter ?? Infinity)) { // 멈출 자리의 이름표는 미리 정해 둔다 (폰 화면 당기기에도 씀)
+      const at = runnerAt(run, stop), [sx, sy] = P(at.x, at.y, at.top);
+      run.restBox = runnerTagBox(sx, sy, at.label, at.top, true);
+    }
   }
   anim = { t0: performance.now(), flows, run };
 }
+function runnerAt(R, d) { // 길 위 d 자리에서 달리는 것의 모양과 이름표
+  const [x, y] = along(R.route, d);
+  let s = "", label, top;
+  if (R.kind === "column") { // 1㎡ 가격 기둥: 문을 지날 때마다 값과 높이가 바뀐다
+    let v = R.base, h = v / R.hs;
+    for (const g of R.gates) {
+      if (d <= g.d) break;
+      const k = Math.min(1, (d - g.d) / 0.35), nv = v * g.f;
+      h = v / R.hs + (nv - v) / R.hs * k; v = nv;
+    }
+    s = box(x - R.col / 2, y - R.col / 2, R.col, R.col, h, "m-token", 0.12);
+    label = fmt(v) + R.unit; top = h + 0.12;
+  } else if (R.kind === "packet") { // 데이터 꾸러미: 작은 상자 하나. 관문을 지날 때마다 이름표가 바뀐다
+    label = R.base;
+    for (const g of R.gates) if (d > g.d) label = g.label;
+    const k = R.size || 0.55;
+    s = box(x - k / 2, y - k / 2, k, k, k, R.mat || "m-token", 0.12);
+    top = k + 0.2;
+  } else { // 사람: 관문을 지날 때마다 이름표가 바뀐다
+    label = R.base;
+    for (const g of R.gates) if (d > g.d) label = g.label;
+    s = person(x, y, R.mat || "p-a");
+    top = 1.8;
+  }
+  return { x, y, s, label, top };
+}
+const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+function runnerTagBox(sx, sy, label, top, settle) { // 달리는 동안은 늘 오른쪽. 멈춘 자리(settle)에서는 고정 이름표와 자기 몸을 피해 오른쪽 → 왼쪽 → 위 → 아래 → 대각선 넷 중 처음 빈 곳(없으면 덜 겹치는 곳)
+  const { w, h } = tagBox(sx, sy, [label]), base = sy + top * 24;
+  const fit = (x, y) => ({ x: clamp(x, VB.x + 4, VB.x + VB.w - w - 4), y: clamp(y, VB.y + 4, VB.y + VB.h - h - 4), w, h });
+  const right = fit(sx + 14, sy - h / 2 + 10);
+  if (!settle) return right;
+  const body = { x: sx - 14, y: sy - 2, w: 28, h: base - sy + 6 };
+  const cost = (b) => TAGBOXES.reduce((a, o) => a + area(b, { x: o.x - 3, y: o.y - 3, w: o.w + 6, h: o.h + 6 }), 0) + area(b, body);
+  let best = right, bc = Infinity;
+  const L = sx - 14 - w, up = sy - 12 * TS - h, down = base + 8;
+  for (const c of [right, fit(L, sy - h / 2 + 10), fit(sx - w / 2, up), fit(sx - w / 2, down), fit(sx + 14, up), fit(L, up), fit(sx + 14, down), fit(L, down)]) {
+    const k = cost(c);
+    if (k < bc) { best = c; bc = k; }
+    if (!k) break;
+  }
+  return best;
+}
 function frame(now) {
-  const db = document.getElementById("dynbox"), dt = document.getElementById("dyntag");
+  const db = document.getElementById("dynbox"), dt = document.getElementById("dyntag"), dtop = document.getElementById("dyntop");
   if (!anim || !db) return;
-  let s = "", t = "";
+  let s = "", t = "", rest = false;
   for (const f of anim.flows) for (let i = 0; i < 3; i++) {
     const [x, y] = qpt(f, reduced ? (i + 1) / 4 : ((now - anim.t0) / 1800 + i / 3) % 1);
     s += `<circle class="dot dot-${f.k}" cx="${r1(x)}" cy="${r1(y)}" r="3.4"/>`;
@@ -671,36 +719,14 @@ function frame(now) {
   if (R) {
     const speed = 1.7, cycle = R.stop + 1.4 * speed;
     const d = reduced || R.stop === 0 ? R.stop : Math.min(((now - anim.t0) / 1000 * speed) % cycle, R.stop);
-    const [x, y] = along(R.route, d);
-    let label, top;
-    if (R.kind === "column") { // 1㎡ 가격 기둥: 문을 지날 때마다 값과 높이가 바뀐다
-      let v = R.base, h = v / R.hs;
-      for (const g of R.gates) {
-        if (d <= g.d) break;
-        const k = Math.min(1, (d - g.d) / 0.35), nv = v * g.f;
-        h = v / R.hs + (nv - v) / R.hs * k; v = nv;
-      }
-      s += box(x - R.col / 2, y - R.col / 2, R.col, R.col, h, "m-token", 0.12);
-      label = fmt(v) + R.unit; top = h + 0.12;
-    } else if (R.kind === "packet") { // 데이터 꾸러미: 작은 상자 하나. 문을 지날 때마다 이름표가 바뀐다
-      label = R.base;
-      for (const g of R.gates) if (d > g.d) label = g.label;
-      const k = R.size || 0.55;
-      s += box(x - k / 2, y - k / 2, k, k, k, R.mat || "m-token", 0.12);
-      top = k + 0.2;
-    } else { // 사람: 문을 지날 때마다 이름표가 바뀐다
-      label = R.base;
-      for (const g of R.gates) if (d > g.d) label = g.label;
-      s += person(x, y, R.mat || "p-a");
-      top = 1.8;
-    }
+    const at = runnerAt(R, d);
+    s += at.s; rest = d >= R.stop;
     if (R.tag !== false && d <= (R.hideAfter ?? Infinity)) {
-      const [sx, sy] = P(x, y, top), b = tagBox(sx, sy, [label]);
-      b.x = clamp(sx + 14, VB.x + 4, VB.x + VB.w - b.w - 4); b.y = sy - b.h / 2 + 10;
-      t = tagSVG([label], R.tone || "accent", sx, sy, b);
+      const [sx, sy] = P(at.x, at.y, at.top);
+      t = tagSVG([at.label], R.tone || "accent", sx, sy, rest && R.restBox ? R.restBox : runnerTagBox(sx, sy, at.label, at.top, false));
     }
   }
-  db.innerHTML = s; dt.innerHTML = t;
+  db.innerHTML = s; (rest ? dtop : dt).innerHTML = t; (rest ? dt : dtop).innerHTML = "";
 }
 (function loop(t) { if (!document.hidden) frame(t); requestAnimationFrame(loop); })(performance.now());
 
@@ -779,10 +805,10 @@ function renderLesson() {
   const out = drawScene(ents, fresh, st.alt || st.title);
   $("scene").innerHTML = out.svg;
   S.narrow = narrow();
+  setupAnim(out.runner, out.flows);
   viewTo($("scene").firstElementChild, S.narrow ? fitView($("scene").firstElementChild, out.runner) : null);
   S.infos = out.infos;
   $("info").hidden = true;
-  setupAnim(out.runner, out.flows);
   $("legend").innerHTML = (L.legend || ["그림 속 서비스·사람·관문을 누르면 설명이 나옵니다"]).map((x) => `<span>${x}</span>`).join("");
 
   // 오른쪽 아래 칸: 계산 장부 · 단계별 표 · 없으면 숨김
@@ -833,6 +859,8 @@ function fitView(svg, runner) { // 배경(바닥 판·격자·데이터 길)을 
     if (b.width || b.height) add(b.x, b.y, b.x + b.width, b.y + b.height);
   });
   if (runner) for (const [x, y] of runner.route) { const [sx, sy] = P(x, y), ty = P(x, y, 4)[1]; add(sx - 10, ty - 20 * TS, sx + 140 * TS, sy); }
+  const rb = anim && anim.run && anim.run.restBox; // 멈춘 자리 이름표가 왼쪽·아래로 갔으면 그 자리도 담는다
+  if (rb) add(rb.x, rb.y, rb.x + rb.w, rb.y + rb.h);
   if (!(x1 > x0)) return null;
   // 이름표는 그림 가로 범위 안으로 붙여 그리므로(tagBox), 담을 영역도 그 범위를 넘지 않게 한다 — 안 그러면 폰에서 오른쪽이 잘림
   x0 = Math.max(x0 - 12, VB.x); x1 = Math.min(x1 + 12, VB.x + VB.w); y0 -= 12; y1 += 12;
@@ -949,9 +977,15 @@ const hex = (s) => [...new TextEncoder().encode(s)].map((b) => b.toString(16).pa
 const allTerms = () => { const m = {}; for (const a of Ask.list) if (a.def) m[a.w] = { ...a, auto: true }; return Object.assign(m, Course.gloss); };
 const pending = () => Ask.list.filter((a) => !a.def && !Course.gloss[a.w]);
 const termRe = (words) => words.length ? new RegExp(words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g") : null;
+const ALNUM = /[A-Za-z0-9]/;
 function termRuns(text, re, used) { // 글을 [글, {w}, 글…] 로 쪼갠다. 낱말마다 처음 한 번만, 긴 낱말 먼저
   const out = []; let i = 0, m;
-  if (re) { re.lastIndex = 0; while ((m = re.exec(text))) { if (used.has(m[0])) continue; used.add(m[0]); out.push(text.slice(i, m.index), { w: m[0] }); i = m.index + m[0].length; } }
+  if (re) { re.lastIndex = 0; while ((m = re.exec(text))) {
+    const w = m[0], a = text[m.index - 1] || "", b = text[m.index + w.length] || "";
+    // 영문 낱말이 더 긴 영문 낱말의 일부면 잇지 않는다 (SAML 속 SAM, FilterExpression 속 Express). 한글 조사는 붙어도 됨
+    if ((ALNUM.test(w[0]) && ALNUM.test(a)) || (ALNUM.test(w[w.length - 1]) && ALNUM.test(b))) { re.lastIndex = m.index + 1; continue; }
+    if (used.has(w)) continue; used.add(w); out.push(text.slice(i, m.index), { w }); i = m.index + w.length;
+  } }
   out.push(text.slice(i));
   return out.filter((x) => x !== "");
 }
