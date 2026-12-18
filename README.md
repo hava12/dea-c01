@@ -1,13 +1,15 @@
 # AWS DEA-C01 학습 자료
 
-AWS Certified Data Engineer – Associate(DEA-C01) 공부용 HTML 두 개. 둘 다 파일 하나로 끝나고, Oracle 오브젝트 스토리지 공개 버킷에 올려 주소로 연다.
+AWS Certified Data Engineer – Associate(DEA-C01) 공부용 HTML 두 개. 둘 다 파일 하나로 끝나고, GitHub Pages 로 공개한다.
 
 | 파일 | 무엇 | 원본 |
 | --- | --- | --- |
 | `site/index.html` | 입체 그림으로 쌓아 가는 수업(감정평가사 코스와 같은 엔진). 개요 + Task 17개 + 문제 130개 + 용어 사전 | `course/src/` 를 `course/build.mjs` 로 조립 |
 | `site/book.html` | 학습서: 장별 설명, 시험 직전 총정리, 시간 재는 50문항 모의고사, 20일 계획 | `book/book.html` 그대로 (claude.ai 아티팩트 "AWS DEA-C01 학습서"의 사본) |
 
-공개 주소는 버킷을 만든 뒤 `course/deploy.sh` 가 출력하는 `확인됨:` 줄의 주소다. 저장소 맨 위 `index.html` 은 GitHub Pages 에서 `site/` 로 넘겨 주는 한 줄짜리 페이지다(`.nojekyll` 로 Jekyll 변환을 끔).
+공개 주소: 코스 https://hava12.github.io/dea-c01/ · 학습서 https://hava12.github.io/dea-c01/site/book.html
+
+Pages 는 main 브랜치 루트를 그대로 내보낸다. 저장소 맨 위 `index.html` 은 `site/` 로 넘겨 주는 한 줄짜리 페이지이고, `.nojekyll` 로 Jekyll 변환을 끈다. push 하면 1~2분 뒤 같은 주소에 반영된다.
 
 진행 상황(2026-12-18): 개요와 Task 1.1~4.5 수업 18개(241단계), 문제 130개(연습·심화 8묶음 + 모의고사), 용어 162개 완성.
 
@@ -15,19 +17,17 @@ AWS Certified Data Engineer – Associate(DEA-C01) 공부용 HTML 두 개. 둘 �
 
 ```sh
 node course/build.mjs     # 검사 후 site/index.html 조립, book/book.html 을 site/ 로 복사
-course/deploy.sh          # site/index.html · site/book.html 을 버킷에 덮어쓰고 content-md5 로 확인
-course/deploy.sh book.html  # 하나만
+git add -A && git commit -m "…" && git push   # main 에 올리면 Pages 가 다시 만든다
 ```
 
-- 쓰기 열쇠(버킷형 PAR URL)는 `~/.config/dea-c01.par` 에 한 줄로 둔다(chmod 600). 그 주소 자체가 쓰기 권한이므로 git·채팅에 넣지 않는다.
-- 오브젝트 스토리지에는 부분 수정이 없다. 같은 이름으로 전체를 덮어쓰고, 객체가 `no-cache` 라 새로 고침하면 바로 보인다.
+- `course/deploy.sh` 는 OCI 오브젝트 스토리지 버킷에 올리는 스크립트다. 2026-12-18 에 Pages 만 쓰기로 해서 지금은 쓰지 않는다. 다시 쓰려면 버킷형 쓰기 PAR URL 을 `~/.config/dea-c01.par` 에 한 줄로 두고(chmod 600. 주소 자체가 쓰기 권한이라 git·채팅에 넣지 않는다) 실행한다. 올린 뒤 content-md5 로 확인까지 한다.
 - 진도·답은 브라우저 localStorage 에 `dea:` 접두사로 남는다(감정평가 코스 `ac:` 와 같은 출처를 써도 섞이지 않게).
 
 ## 코스 소스 (`course/src/`)
 
 | 파일 | 내용 |
 | --- | --- |
-| `00-engine.html` | 화면·스타일·엔진. 장면 종류(바닥·상자·공장·문·사람·화살표·달리는 것·이름표)는 엔진 머리 주석에 정리돼 있다 |
+| `00-engine.html` | 화면·스타일·엔진. 장면 종류(바닥·서비스 상자 모양 14종·관문·사람·화살표·달리는 것·이름표)는 엔진 머리 주석에 정리돼 있다 |
 | `world.js` | 목차(`Course.root`)와 그림 도우미 `W` (데이터 지도 `W.map`, 서비스 상자 `W.svc` 등) |
 | `terms.js` | 용어 사전. 수업 글 속 같은 낱말이 점선 밑줄로 이어진다 |
 | `lessons/*.js` | 수업 하나 = 파일 하나 = `Course.lesson({...})`. `intro.js` 개요, `dN-M.js` 는 Task N.M |
