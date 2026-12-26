@@ -96,6 +96,7 @@ if (E) {
         if (!st.quiz && typeof st.body[0] !== "string") errors.push(`${w}: body 첫 줄은 글이어야 함 (배열은 앞 항목의 가. 나. 하위 항목)`);
         st.body.forEach((b) => { if (!(typeof b === "string" || strs(b))) errors.push(`${w}: body 항목은 글 또는 글 배열`); });
       }
+      if (!L.past && !st.quiz && !st.story) warns.push(`${w}: 풀이 글(story)이 없음`);
       if (st.story && !strs(st.story)) errors.push(`${w}: story 는 문단(글) 배열`);
       if (st.callout && (!(st.callout.kind in CALLOUT) || typeof st.callout.text !== "string")) errors.push(`${w}: callout { kind: tip·insight·warn, text }`);
       if (st.panel && (typeof st.panel.title !== "string" || typeof st.panel.html !== "string")) errors.push(`${w}: panel { title, html }`);
@@ -132,4 +133,11 @@ const dest = outDir ? path.join(site, outDir) : site;
 fs.mkdirSync(dest, { recursive: true });
 fs.writeFileSync(path.join(dest, "index.html"), html);
 fs.copyFileSync(path.join(here, "..", "book", "book.html"), path.join(dest, "book.html"));
+// 전자책: 같은 원고를 ebook.html 껍데기에 넣는다. 그림 색과 모양은 엔진 스타일에서 떼어 온다
+const cut = (a, b) => { const i = engine.indexOf(a), j = engine.indexOf(b, i); if (i < 0 || j < 0) throw new Error("엔진 스타일에서 못 찾음: " + a); return engine.slice(i, j); };
+let ebook = fs.readFileSync(path.join(src, "ebook.html"), "utf8")
+  .replace("/*ENGINE_ROOT*/", () => cut(":root {", "\nbody {")).replace("/*ENGINE_SVG*/", () => cut("/* 입체 그림 재질", "/* 장부·표 */"));
+ebook += `<script>\n${engineJS}\n</script>\n`;
+for (const f of [...order.filter((f) => f !== "drills.js"), "ebook.js"]) ebook += `<script>\n${fs.readFileSync(path.join(src, f), "utf8").replace(/\s*$/, "")}\n</script>\n`;
+fs.writeFileSync(path.join(dest, "ebook.html"), ebook + "</body>\n</html>\n");
 console.log(`${path.relative(path.join(here, ".."), dest)}/index.html ${(Buffer.byteLength(html) / 1024).toFixed(0)}KB · book.html 복사`);
