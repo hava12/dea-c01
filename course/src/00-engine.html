@@ -115,6 +115,9 @@ h2.step-title { margin: 0; padding-bottom: 10px; border-bottom: 2px solid var(--
 ol.gong { margin: 0; padding-left: 1.6em; display: grid; gap: 8px; }
 ol.gong > li::marker { font-weight: 800; }
 ol.gong ol { list-style-type: hangul; margin: 4px 0 0; padding-left: 1.7em; display: grid; gap: 3px; }
+.story { display: grid; gap: 14px; }
+.body h3.sum { margin: 12px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font: 700 15px/1.5 var(--display); }
+.story ~ ol.gong { font-size: 15.5px; line-height: 1.75; }
 .formula { display: block; font: 600 14px/1.6 var(--num); padding: 10px 12px; border-radius: 0; background: #f6f6f6; border: 1px solid var(--line); }
 .callout { display: grid; gap: 2px; padding: 12px 14px; border-radius: 0; border: 1px solid var(--rule); background: #fafafa; }
 .callout > span { font: 16px/1.8 var(--serif); }
@@ -390,6 +393,9 @@ dialog.gloss::backdrop { background: rgb(16 22 27 / .45); }
 const Course = { tree: { title: "", children: [] }, lessons: [] };
 Course.root = (t) => { Course.tree = t; };
 Course.lesson = (l) => Course.lessons.push(l);
+// 풀이 글: 짧은 요약(body) 위에 놓는 문단들. story/<수업id>.js 가 단계 번호(1부터)로 붙인다. 없으면 예전처럼 요약만 나온다
+Course.story = (id, m) => { const L = Course.lessons.find((l) => l.id === id); if (!L) throw new Error("풀이 글의 수업이 없음: " + id);
+  for (const k in m) { const st = L.steps[k - 1]; if (!st || st.quiz) throw new Error(`풀이 글 자리가 없음: ${id}/${k}`); st.story = m[k]; } };
 Course.gloss = {};
 Course.terms = (a) => a.forEach((t) => { if (Course.gloss[t.w]) throw new Error("용어 중복: " + t.w); Course.gloss[t.w] = t; });
 // 문제 묶음: 문제마다 한 단계(그림 없음). 항목 { q, o[4], a(0부터), why, topic }
@@ -1002,7 +1008,8 @@ function bodyHTML(st) { // 공문서 개조식: 글 = 1. 항목, 배열 = 바로
   if (st.quiz) return st.body.map((p) => `<p>${p}</p>`).join("");
   const items = [], cs = st.case ? `<div class="case"><b>사례</b>${st.case}</div>` : "";
   for (const b of st.body) Array.isArray(b) ? (items[items.length - 1].sub = b) : items.push({ t: b });
-  return cs + `<ol class="gong">${items.map((it) => `<li>${it.t}${it.sub ? `<ol>${it.sub.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}</li>`).join("")}</ol>`;
+  const story = st.story ? `<div class="story">${st.story.map((p) => `<p>${p}</p>`).join("")}</div><h3 class="sum">한눈에 요약</h3>` : "";
+  return cs + story + `<ol class="gong">${items.map((it) => `<li>${it.t}${it.sub ? `<ol>${it.sub.map((s) => `<li>${s}</li>`).join("")}</ol>` : ""}</li>`).join("")}</ol>`;
 }
 function renderText(st) { // 설명·도움말 글을 쓰고 사전 낱말을 잇는다 (사전이 바뀌면 다시)
   $("body").innerHTML = bodyHTML(st);
@@ -1010,7 +1017,7 @@ function renderText(st) { // 설명·도움말 글을 쓰고 사전 낱말을 �
   const re = termRe(Object.keys(allTerms())), used = new Set();
   linkTerms($("body"), re, used); linkTerms($("callout-text"), re, used);
 }
-const plain = (L) => L._text || (L._text = L.steps.map((s) => s.body.flat().join(" ") + " " + (s.callout ? s.callout.text : "")).join(" ").replace(/<[^>]+>/g, ""));
+const plain = (L) => L._text || (L._text = L.steps.map((s) => (s.story || []).join(" ") + " " + s.body.flat().join(" ") + " " + (s.callout ? s.callout.text : "")).join(" ").replace(/<[^>]+>/g, ""));
 function termHTML(t) {
   return `<h3>${esc(t.w)}${t.auto ? '<span class="badge">임시 풀이 · 교재로 확인</span>' : ""}</h3><p>${esc(t.def)}</p>${t.law ? `<p class="law">${esc(t.law)}</p>` : ""}`;
 }

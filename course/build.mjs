@@ -15,7 +15,8 @@ const src = path.join(here, "src"), site = path.join(here, "..", "site");
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const only = arg("--only") ? arg("--only").split(",") : null, outDir = arg("--out");
 const lessonFiles = fs.readdirSync(path.join(src, "lessons")).filter((f) => f.endsWith(".js") && (!only || only.some((p) => f.startsWith(p)))).sort().map((f) => "lessons/" + f);
-const order = ["world.js", "terms.js", ...lessonFiles, "drills.js"].filter((f) => fs.existsSync(path.join(src, f)));
+const storyFiles = lessonFiles.map((f) => f.replace("lessons/", "story/")).filter((f) => fs.existsSync(path.join(src, f)));
+const order = ["world.js", "terms.js", ...lessonFiles, ...storyFiles, "drills.js"].filter((f) => fs.existsSync(path.join(src, f)));
 const engine = fs.readFileSync(path.join(src, "00-engine.html"), "utf8");
 const engineJS = engine.slice(engine.lastIndexOf("<script>") + 8, engine.lastIndexOf("</script>"));
 
@@ -95,6 +96,7 @@ if (E) {
         if (!st.quiz && typeof st.body[0] !== "string") errors.push(`${w}: body 첫 줄은 글이어야 함 (배열은 앞 항목의 가. 나. 하위 항목)`);
         st.body.forEach((b) => { if (!(typeof b === "string" || strs(b))) errors.push(`${w}: body 항목은 글 또는 글 배열`); });
       }
+      if (st.story && !strs(st.story)) errors.push(`${w}: story 는 문단(글) 배열`);
       if (st.callout && (!(st.callout.kind in CALLOUT) || typeof st.callout.text !== "string")) errors.push(`${w}: callout { kind: tip·insight·warn, text }`);
       if (st.panel && (typeof st.panel.title !== "string" || typeof st.panel.html !== "string")) errors.push(`${w}: panel { title, html }`);
       if (st.changes && !strs(st.changes)) errors.push(`${w}: changes 는 글 배열`);

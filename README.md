@@ -31,6 +31,7 @@ git add -A && git commit -m "…" && git push   # main 에 올리면 Pages 가 �
 | `world.js` | 목차(`Course.root`)와 그림 도우미 `W` (데이터 지도 `W.map`, 서비스 상자 `W.svc` 등) |
 | `terms.js` | 용어 사전. 수업 글 속 같은 낱말이 점선 밑줄로 이어진다 |
 | `lessons/*.js` | 수업 하나 = 파일 하나 = `Course.lesson({...})`. `intro.js` 개요, `dN-M.js` 는 Task N.M |
+| `story/*.js` | 수업별 풀이 글. `Course.story("d1-1", { 1: [문단…] })` 꼴로 단계마다 붙고, 짧은 요약 위에 나온다. 처음 배우는 사람 기준으로 상황 → 이유 → 해결 → 시험에서 고르는 법 순서로 쓴다 |
 | `drills.js` | 문제 130개. `course/tools/make-drills.mjs` 가 `book/book.html` 의 문제 은행에서 만든다(직접 고치지 않음) |
 
 - 주소는 `#수업id/단계번호` 꼴이다 (예: `#d1-1/3`, 문제는 `#q1-a/2`, 모의고사 `#qm-a`).
